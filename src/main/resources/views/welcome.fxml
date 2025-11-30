@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane fx:id="mainContainer" stylesheets="@/static/css/main.css" styleClass="welcome-main-container" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.WelcomeController">
+   <center>
+      <ScrollPane fitToWidth="true" styleClass="welcome-scroll-pane" vbarPolicy="AS_NEEDED" hbarPolicy="NEVER">
+         <content>
+            <VBox alignment="CENTER" spacing="40" styleClass="welcome-content">
+               <children>
+                  <!-- Header Section -->
+                  <VBox alignment="CENTER" spacing="15" styleClass="header-section">
+                     <Label text="MySQL Workbench FX" styleClass="welcome-main-title"/>
+                     <Label text="Professional database management made simple" styleClass="welcome-subtitle"/>
+                     <Separator styleClass="welcome-separator" prefWidth="300"/>
+                  </VBox>
+
+                  <!-- Quick Connections Section -->
+                  <VBox alignment="TOP_LEFT" spacing="20" styleClass="quick-connections-section" fx:id="quickConnectionsSection">
+                     <Label text="Quick Connections" styleClass="section-title"/>
+                     <HBox alignment="TOP_LEFT" spacing="15" styleClass="quick-connections-list" fx:id="quickConnectionsList">
+                        <!-- Quick connections will be populated dynamically -->
+                     </HBox>
+                     <Button text="Manage Connections" styleClass="manage-connections-btn" onAction="#manageConnectionsClick"/>
+                  </VBox>
+
+               </children>
+               <padding>
+                  <Insets top="40" bottom="60" left="20" right="20"/>
+               </padding>
+            </VBox>
+         </content>
+      </ScrollPane>
+   </center>
+
+   <bottom>
+      <VBox alignment="CENTER" spacing="10" styleClass="footer-section">
+         <Label text="Start managing your databases efficiently" styleClass="footer-text"/>
+         <Label text="MySQL Workbench FX v1.0" styleClass="version-text"/>
+      </VBox>
+   </bottom>
+</BorderPane>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.Button?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/11.0.1" 
+      xmlns:fx="http://javafx.com/fxml/1" 
+      fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.MainLayoutController"
+      style="-fx-background-color: white;">
+    
+    <!-- Header -->
+    <HBox style="-fx-background-color: #2c3e50; -fx-padding: 15;" 
+          VBox.vgrow="NEVER">
+        <Label text="My Application" style="-fx-text-fill: white; -fx-font-size: 20; -fx-font-weight: bold;" />
+        <HBox spacing="10" HBox.hgrow="ALWAYS" alignment="CENTER_RIGHT">
+            <Button text="Home" onAction="#navigateToHome" styleClass="nav-button" />
+            <Button text="Dashboard" onAction="#navigateToDashboard" styleClass="nav-button" />
+            <Button text="Profile" onAction="#navigateToProfile" styleClass="nav-button" />
+        </HBox>
+    </HBox>
+
+    <!-- Main Content Area -->
+    <StackPane VBox.vgrow="ALWAYS" style="-fx-padding: 20;">
+        <!-- This is where page content will be injected -->
+        <StackPane fx:id="contentContainer" />
+    </StackPane>
+
+    <!-- Footer -->
+    <HBox style="-fx-background-color: #ecf0f1; -fx-padding: 10;" 
+          alignment="CENTER" VBox.vgrow="NEVER">
+        <Label text="© 2024 My Application - All rights reserved" 
+               style="-fx-text-fill: #7f8c8d;" />
+    </HBox>
+</VBox>

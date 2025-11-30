@@ -1,0 +1,494 @@
+.root {
+    -fx-font-family: Poppins;
+    -fx-font-hinting: none;
+    -fx-font-smoothing-type: gray;
+}
+
+.card{
+    -fx-background-radius: 5px;
+    -fx-padding: 8px;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 2, 0, 0, 1);
+    -fx-cursor: hand;
+    -fx-transition: all 0.2s;
+    -fx-text-fill: -fx-text-color;
+}
+
+.card.today{
+    -fx-background-color: -fx-primary;
+}
+
+.card.fav{
+    -fx-background-color: #FEBA17;
+}
+
+.card.done{
+    -fx-background-color: #BDDDE4;
+}
+
+.card.note{
+    -fx-background-color: #9EC6F3;
+}
+
+
+.menu-label{
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-alignment: left;
+}
+
+.done .menu-label{
+    -fx-text-fill: green;
+}
+
+.note .menu-label{
+    -fx-text-fill: #00126d;
+}
+
+.content-body{
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-background-color: -fx-base;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 2, 0, 0, 1);
+    -fx-background-insets: 0;
+}
+
+.task-card {
+    -fx-effect: dropshadow(gaussian, rgb(0, 106, 113, 0.5), 8, 0, 0, 2);
+    -fx-background-color: #48A6A7;
+    -fx-border-radius: 8;
+    -fx-border-color: #48A6A7;
+    -fx-border-width: 1;
+     -fx-background-radius: 8;
+     -fx-padding: 15;
+}
+
+.task-card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 10, 0, 0, 3);
+}
+
+.status-chip {
+    -fx-background-color: #4CAF50;
+    -fx-text-fill: -fx-text-color;
+    -fx-background-radius: 12;
+    -fx-padding: 4 8;
+    -fx-font-size: 12px;
+}
+
+.urgent-chip {
+    -fx-background-color: #ff5252;
+}
+
+/* Modern Card Styling */
+.card-b {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-color: -fx-border-base;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 10, 0, 0, 2);
+    -fx-padding: 15;
+    -fx-spacing: 10;
+}
+
+.card-b-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: -fx-text-color;
+    -fx-padding: 0 0 10 0;
+}
+
+/* Input Styling */
+.modern-input {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 4;
+    -fx-padding: 8;
+}
+
+.modern-textarea {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 4;
+}
+
+.modern-datepicker {
+    -fx-font-size: 13px;
+}
+
+.modern-combo {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #e0e0e0;
+    -fx-border-radius: 4;
+}
+
+/* Button Styling */
+.primary-button {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: -fx-text-color;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-padding: 8 20;
+}
+
+.secondary-button {
+    -fx-background-color: -fx-secondary;
+    -fx-text-fill: -fx-text-color;
+    -fx-background-radius: 6;
+    -fx-padding: 8 15;
+}
+
+.success-button {
+    -fx-background-color: -fx-success;
+    -fx-text-fill: -fx-text-color;
+    -fx-background-radius: 6;
+}
+
+
+/* Progress Bar */
+.modern-progress .bar {
+    -fx-background-color: #4CAF50;
+    -fx-background-insets: 0;
+    -fx-padding: 0.5px;
+}
+
+/* Filter Bar */
+.filter-bar {
+    -fx-background-color: -fx-background;
+    -fx-padding: 12;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.modern-checkbox {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-color;
+}
+
+/* Details Styling */
+.subtitle {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-color;
+}
+
+.detail-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-color;
+}
+
+.detail-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: 500;
+    -fx-text-fill: -fx-text-color;
+}
+
+.vbox, .hbox, .border-pane, .anchor-pane{
+    -fx-background-color: -fx-base;
+}
+
+.primary-background{
+    -fx-background-color: -fx-base;
+}
+.sidebar{
+    -fx-background-color: -fx-base;
+}
+
+.scroll-pane, .scroll-pane:focused, .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.scroll-pane:focused {
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.font-awesome-icon{
+    -fx-font-family: FontAwesome;
+}
+
+.tag-control {
+    /* Light mode defaults */
+    -tag-default-bg: #e3f2fd;  /* Light blue */
+    -tag-default-border: #90caf9; /* Medium blue */
+    -tag-default-text: #1976d2; /* Dark blue */
+
+    -tag-overdue-bg: #ffebee;  /* Light red */
+    -tag-overdue-border: #ef9a9a; /* Medium red */
+    -tag-overdue-text: #c62828; /* Dark red */
+
+    -tag-today-bg: #e8f5e9;  /* Light green */
+    -tag-today-border: #a5d6a7; /* Medium green */
+    -tag-today-text: #2e7d32; /* Dark green */
+
+    -tag-week-bg: #e1f5fe;  /* Light sky blue */
+    -tag-week-border: #81d4fa; /* Medium sky blue */
+    -tag-week-text: #0277bd; /* Dark blue */
+
+    -tag-month-bg: #e0f2f1;  /* Light teal */
+    -tag-month-border: #80cbc4; /* Medium teal */
+    -tag-month-text: #00695c; /* Dark teal */
+
+    /* Base styles */
+    -fx-background-color: -tag-default-bg;
+    -fx-border-color: -tag-default-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 4px 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 4, 0, 1, 1);
+    -fx-cursor: hand;
+}
+
+.root.dark-mode .tag-control{
+    -tag-default-bg: #0d47a1;  /* Dark blue */
+    -tag-default-border: #1976d2; /* Medium blue */
+    -tag-default-text: #bbdefb; /* Light blue */
+
+    -tag-overdue-bg: #b71c1c;  /* Dark red */
+    -tag-overdue-border: #d32f2f; /* Medium red */
+    -tag-overdue-text: #ffcdd2; /* Light red */
+
+    -tag-today-bg: #1b5e20;  /* Dark green */
+    -tag-today-border: #388e3c; /* Medium green */
+    -tag-today-text: #c8e6c9; /* Light green */
+
+    -tag-week-bg: #01579b;  /* Dark sky blue */
+    -tag-week-border: #0288d1; /* Medium blue */
+    -tag-week-text: #b3e5fc; /* Light blue */
+
+    -tag-month-bg: #004d40;  /* Dark teal */
+    -tag-month-border: #00796b; /* Medium teal */
+    -tag-month-text: #b2dfdb; /* Light teal */
+}
+
+.tag-control .tag-label {
+    -fx-text-fill: -tag-default-text;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 15px 0 25px;
+}
+
+/* State variations */
+.tag-control.overdue {
+    -fx-background-color: -tag-overdue-bg;
+    -fx-border-color: -tag-overdue-border;
+}
+.tag-control.overdue .tag-label {
+    -fx-text-fill: -tag-overdue-text;
+}
+
+.tag-control.today {
+    -fx-background-color: -tag-today-bg;
+    -fx-border-color: -tag-today-border;
+}
+.tag-control.today .tag-label {
+    -fx-text-fill: -tag-today-text;
+}
+
+.tag-control.this-week {
+    -fx-background-color: -tag-week-bg;
+    -fx-border-color: -tag-week-border;
+}
+.tag-control.this-week .tag-label {
+    -fx-text-fill: -tag-week-text;
+}
+
+.tag-control.this-month {
+    -fx-background-color: -tag-month-bg;
+    -fx-border-color: -tag-month-border;
+}
+.tag-control.this-month .tag-label {
+    -fx-text-fill: -tag-month-text;
+}
+
+.button.active{
+    -fx-background-color: -fx-primary;
+}
+
+
+/* Remove all ListView styling */
+.list-view.task-list {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+
+/* Full override for all cell states */
+.list-view.task-list .list-cell {
+    -fx-background-color: transparent !important;
+    -fx-background-insets: 0 !important;
+}
+
+.list-view.task-list .list-cell:filled {
+    -fx-background-color: transparent !important;
+}
+
+.list-view.task-list .list-cell:filled:selected {
+    -fx-background-color: transparent !important;
+}
+
+.list-view.task-list .list-cell:filled:hover {
+    -fx-background-color: transparent !important;
+}
+
+.list-view.task-list .list-cell:filled:hover,
+.list-view.task-list .list-cell:filled:selected,
+.list-view.task-list .list-cell:filled:focused {
+    -fx-background-color: transparent;
+    -fx-border-width: 0;
+}
+
+/* Remove scrollbar styling (optional) */
+/*.list-view.task-list .scroll-bar {
+    -fx-opacity: 0;
+    -fx-pref-width: 0;
+}*/
+
+/* Remove internal ListView padding */
+.list-view.task-list > .virtual-flow {
+    -fx-border-width: 0;
+    -fx-background-color: transparent;
+}
+
+.card.task{
+-fx-min-width: 280px;
+    -fx-pref-width: 100%;
+    -fx-max-width: 100%;
+    -fx-background-color: -fx-background;
+    -fx-border-color: derive(-fx-border-base, -30%);
+    -fx-background-radius: 5px;
+    -fx-border-radius: 5px;
+    -fx-padding: 5px;
+}
+
+/* Overdue section cards - FIXED SELECTOR */
+.overdue-task .list-view.task-list .list-cell .card.task {
+    -fx-border-color: derive(-fx-danger, -30%) !important;
+    -fx-background-color: -fx-background;
+}
+
+/* Other statuses */
+.due-today-task .list-view.task-list .list-cell .card.task {
+    -fx-border-color: derive(-fx-success, -30%) !important;
+}
+
+.due-this-week .list-view.task-list .list-cell .card.task {
+    -fx-border-color: derive(-fx-primary, -30%) !important;
+}
+
+.due-this-month .list-view.task-list .list-cell .card.task {
+    -fx-border-color: derive(-fx-success, 30%) !important;
+}
+
+
+.task-description {
+    -fx-line-spacing: -2px;
+    -fx-wrap-text: true;
+    -fx-alignment: top-left;
+    -fx-text-overrun: ellipsis;
+    -fx-max-height: 40px;
+    /*-fx-max-width: 270px;*/
+}
+
+.priority-icon.high .svg-icon-path,
+ .priority-icon.critical .svg-icon-path{
+    -fx-fill: -fx-danger;
+}
+
+.priority-icon.high:hover .svg-icon-path,
+.priority-icon.critical:hover .svg-icon-path{
+    -fx-fill: derive(-fx-danger, 20%);
+    transition: -fx-fill 0.3s;
+}
+
+.priority-icon.medium .svg-icon-path {
+    -fx-fill: -fx-success;
+}
+
+.priority-icon.medium:hover .svg-icon-path {
+    -fx-fill: derive(-fx-success, 20%);
+    transition: -fx-fill 0.3s;
+}
+
+.priority-icon.low .svg-icon-path {
+    -fx-fill: -fx-primary;
+}
+
+.priority-icon.low:hover .svg-icon-path {
+    -fx-fill: derive(-fx-primary, 20%);
+    transition: -fx-fill 0.3s;
+}
+
+/* Add to existing CSS */
+.task-list-cell {
+    -fx-background-color: transparent !important;
+    -fx-border-width: 0 !important;
+    -fx-background-insets: 0 !important;
+    -fx-padding: 0 0 4px 0 !important;
+}
+
+.task-list-cell:filled:selected {
+    -fx-background-color: transparent !important;
+}
+
+.task-list-cell:filled:hover {
+    -fx-background-color: transparent !important;
+    -fx-cursor: hand;
+}
+
+/* Disable horizontal scrolling */
+.list-view.task-list .scroll-bar:horizontal {
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+    -fx-padding: 0;
+}
+/*.list-view.task-list .scroll-bar:vertical {
+    -fx-pref-width: 0;
+    -fx-opacity: 0;
+    -fx-padding: 0;
+}*/
+
+/* Optional: Ensure content doesn't overflow horizontally */
+.list-view.task-list .list-cell {
+    -fx-max-width: 100%;
+    -fx-wrap-text: true; /* For text content */
+}
+
+
+.welcome-container {
+    -fx-background-color: -fx-background;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.welcome-title {
+    -fx-text-fill: -fx-text-color;
+    -fx-font-weight: bold;
+    -fx-font-size: 18px;
+}
+
+.welcome-text {
+    -fx-text-fill: -fx-text-color;
+    -fx-font-size: 14px;
+    -fx-alignment: center;
+}
+
+.feature-item {
+    -fx-text-fill: -fx-text-color;
+    -fx-font-size: 13px;
+    -fx-graphic-text-gap: 8px;
+}
+
+.welcome-separator {
+    -fx-padding: 10 0;
+    -fx-pref-width: 300;
+}
+.table-column .table-row-cell.text-left{
+    -fx-alignment: CENTER_LEFT !important;
+}
+.table-cell.text-left {
+    -fx-alignment: center-left;
+}
