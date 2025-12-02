@@ -1,41 +1,143 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.MenuBar?>
-<?import javafx.scene.control.Menu?>
-<?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.StackPane?>
-<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.text.*?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
 
-<VBox xmlns="http://javafx.com/javafx/11.0.1" 
-      xmlns:fx="http://javafx.com/fxml/1" 
+<VBox xmlns="http://javafx.com/javafx/11.0.1"
+      xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.MainLayoutController"
-      style="-fx-background-color: white;">
-    
-    <!-- Header -->
-    <HBox style="-fx-background-color: #2c3e50; -fx-padding: 15;" 
-          VBox.vgrow="NEVER">
-        <Label text="My Application" style="-fx-text-fill: white; -fx-font-size: 20; -fx-font-weight: bold;" />
-        <HBox spacing="10" HBox.hgrow="ALWAYS" alignment="CENTER_RIGHT">
-            <Button text="Home" onAction="#navigateToHome" styleClass="nav-button" />
-            <Button text="Dashboard" onAction="#navigateToDashboard" styleClass="nav-button" />
-            <Button text="Profile" onAction="#navigateToProfile" styleClass="nav-button" />
+      stylesheets="@/static/css/main.css"
+      styleClass="main-layout-container">
+
+    <children>
+        <MenuBar styleClass="main-menu-bar" VBox.vgrow="NEVER">
+            <Menu text="File">
+                <MenuItem text="New Connection" onAction="#newConnection"/>
+                <Menu text="Open Recent">
+                    <MenuItem text="Local MySQL" onAction="#openLocalMySQL"/>
+                    <MenuItem text="Production DB" onAction="#openProductionDB"/>
+                    <SeparatorMenuItem/>
+                    <MenuItem text="Clear Recent" onAction="#clearRecent"/>
+                </Menu>
+                <SeparatorMenuItem/>
+                <MenuItem text="Settings" onAction="#openSettings"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Exit" onAction="#exitApplication"/>
+            </Menu>
+            <Menu text="Edit">
+                <MenuItem text="Undo" onAction="#undo"/>
+                <MenuItem text="Redo" onAction="#redo"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Cut" onAction="#cut"/>
+                <MenuItem text="Copy" onAction="#copy"/>
+                <MenuItem text="Paste" onAction="#paste"/>
+            </Menu>
+            <Menu text="View">
+                <MenuItem text="Toggle Sidebar" onAction="#toggleSidebar"/>
+                <MenuItem text="Toggle Status Bar" onAction="#toggleStatusBar"/>
+                <SeparatorMenuItem/>
+                <CheckMenuItem text="Dark Mode" onAction="#toggleDarkMode"/>
+                <CheckMenuItem text="Full Screen" onAction="#toggleFullScreen"/>
+            </Menu>
+            <Menu text="Tools">
+                <MenuItem text="Query Builder" onAction="#openQueryBuilder"/>
+                <MenuItem text="Schema Designer" onAction="#openSchemaDesigner"/>
+                <MenuItem text="Data Import/Export" onAction="#openDataTools"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Performance Monitor" onAction="#openPerformanceMonitor"/>
+            </Menu>
+            <Menu text="Help">
+                <MenuItem text="Documentation" onAction="#openDocumentation"/>
+                <MenuItem text="Keyboard Shortcuts" onAction="#openShortcuts"/>
+                <MenuItem text="Check for Updates" onAction="#checkUpdates"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="About MySQL Workbench FX" onAction="#showAbout"/>
+            </Menu>
+        </MenuBar>
+
+        <ToolBar styleClass="main-toolbar" VBox.vgrow="NEVER">
+            <items>
+                <Button onAction="#newConnection" styleClass="toolbar-button">
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/new-icon.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <Button onAction="#refreshAll" styleClass="toolbar-button">
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/refresh-icon.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <Separator orientation="VERTICAL"/>
+
+                <Button onAction="#executeQuery" styleClass="toolbar-button" >
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/run-icon.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <Button onAction="#newQueryTab" styleClass="toolbar-button">
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/new-icon.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <Button onAction="#formatQuery" styleClass="toolbar-button">
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/format-query.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="globalStatusLabel" text="Ready" styleClass="global-status-label"/>
+            </items>
+        </ToolBar>
+
+        <StackPane VBox.vgrow="ALWAYS">
+            <children>
+                <StackPane fx:id="contentContainer" styleClass="main-content-area"/>
+            </children>
+        </StackPane>
+
+        <HBox styleClass="main-footer" VBox.vgrow="NEVER">
+            <children>
+                <HBox styleClass="footer-left" HBox.hgrow="ALWAYS">
+                    <children>
+                        <Label fx:id="connectionInfoLabel" text="No connection" styleClass="footer-label"/>
+                        <Separator orientation="VERTICAL"/>
+                        <Label fx:id="queryStatusLabel" text="Ready" styleClass="footer-label"/>
+                    </children>
+                </HBox>
+                <!--<HBox styleClass="footer-center">
+                    <children>
+                        <Button text="Home" onAction="#navigateToHome" styleClass="footer-button"/>
+                        <Button text="Dashboard" onAction="#navigateToDashboard" styleClass="footer-button"/>
+                        <Button text="Connections" onAction="#navigateToConnections" styleClass="footer-button"/>
+                    </children>
+                </HBox>-->
+                <HBox styleClass="footer-right" HBox.hgrow="ALWAYS" alignment="CENTER_RIGHT">
+                    <children>
+                        <Label text="MySQL Workbench FX v1.0" styleClass="footer-label"/>
+                        <Separator orientation="VERTICAL"/>
+                        <Label text="© 2024 FlexiTech" styleClass="footer-label"/>
+                    </children>
+                </HBox>
+            </children>
         </HBox>
-    </HBox>
-
-    <!-- Main Content Area -->
-    <StackPane VBox.vgrow="ALWAYS" style="-fx-padding: 20;">
-        <!-- This is where page content will be injected -->
-        <StackPane fx:id="contentContainer" />
-    </StackPane>
-
-    <!-- Footer -->
-    <HBox style="-fx-background-color: #ecf0f1; -fx-padding: 10;" 
-          alignment="CENTER" VBox.vgrow="NEVER">
-        <Label text="© 2024 My Application - All rights reserved" 
-               style="-fx-text-fill: #7f8c8d;" />
-    </HBox>
+    </children>
 </VBox>

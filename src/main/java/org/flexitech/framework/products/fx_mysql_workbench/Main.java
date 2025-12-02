@@ -5,6 +5,7 @@ import java.util.Objects;
 import org.flexitech.framework.products.fx_mysql_workbench.controllers.WelcomeController;
 import org.flexitech.framework.products.fx_mysql_workbench.controllers.auth.LoginController;
 import org.flexitech.framework.products.fx_mysql_workbench.controllers.dashboard.DashboardController;
+import org.flexitech.framework.products.fx_mysql_workbench.controllers.editor.EditorController;
 
 import io.github.itech_framework.core.annotations.ComponentScan;
 import io.github.itech_framework.core.annotations.jfx.EnableJavaFx;
@@ -25,6 +26,8 @@ import javafx.util.Duration;
 @ComponentScan(basePackage = "org.flexitech.framework.products.fx_mysql_workbench")
 @EnableJavaFx
 public class Main extends ITechJavaFxApplication {
+	
+	public static Stage ownerStage;
 
 	@Property(key = "chat.app.name")
 	private String appName;
@@ -51,7 +54,7 @@ public class Main extends ITechJavaFxApplication {
 		router.registerRoute("welcome", "/views/welcome.fxml", WelcomeController.class, "fade");
 		router.registerRoute("login", "/views/auth/login.fxml", LoginController.class, "fade");
 		router.registerRoute("dashboard", "/views/dashboard/dashboard.fxml", DashboardController.class, "fade", "main-layout");
-
+		router.registerRoute("editor", "/views/editor/editor.fxml", EditorController.class, "fade", "main-layout");
 		router.getConfig().addRouteMiddleware((currentRoute, nextRoute, arguments) -> {
 			Boolean isUserLoggedin = DataStorageUtil.load("isUserLoggedin", Boolean.class);
 
@@ -88,6 +91,7 @@ public class Main extends ITechJavaFxApplication {
 		stage.getIcons()
 				.add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("/static/images/app-icon.png"))));
 		stage.show();
+		ownerStage = stage;
 	}
 
 }

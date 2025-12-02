@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox fx:id="root" spacing="15" styleClass="connection-editor" 
+      xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@/static/css/connection-editor.css">
+    
+    <padding>
+        <Insets top="20" right="25" bottom="20" left="25"/>
+    </padding>
+    
+    <!-- Connection Name -->
+    <VBox spacing="5">
+        <Label text="Connection Name *" styleClass="field-label"/>
+        <TextField fx:id="nameField" promptText="My Database Connection"/>
+    </VBox>
+    
+    <!-- Host and Port -->
+    <GridPane hgap="10" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="70"/>
+            <ColumnConstraints percentWidth="30"/>
+        </columnConstraints>
+        
+        <VBox spacing="5" GridPane.columnIndex="0">
+            <Label text="Host *" styleClass="field-label"/>
+            <TextField fx:id="hostField" promptText="localhost"/>
+        </VBox>
+        
+        <VBox spacing="5" GridPane.columnIndex="1">
+            <Label text="Port" styleClass="field-label"/>
+            <TextField fx:id="portField" promptText="3306"/>
+        </VBox>
+    </GridPane>
+    
+    <!-- Database -->
+    <VBox spacing="5">
+        <Label text="Database (Optional)" styleClass="field-label"/>
+        <TextField fx:id="databaseField" promptText="database_name"/>
+    </VBox>
+    
+    <!-- Username and Password -->
+    <GridPane hgap="10" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints percentWidth="50"/>
+            <ColumnConstraints percentWidth="50"/>
+        </columnConstraints>
+        
+        <VBox spacing="5" GridPane.columnIndex="0">
+            <Label text="Username *" styleClass="field-label"/>
+            <TextField fx:id="usernameField" promptText="root"/>
+        </VBox>
+        
+        <VBox spacing="5" GridPane.columnIndex="1">
+            <Label text="Password" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField" promptText="password"/>
+        </VBox>
+    </GridPane>
+    
+    <!-- Advanced Options -->
+    <VBox spacing="10" styleClass="advanced-section">
+        <Label text="Advanced Options" styleClass="section-label"/>
+        
+        <HBox spacing="15">
+            <CheckBox fx:id="useSslCheckBox" text="Use SSL" styleClass="advanced-checkbox"/>
+            <CheckBox fx:id="autoReconnectCheckBox" text="Auto Reconnect" selected="true" 
+                      styleClass="advanced-checkbox"/>
+        </HBox>
+        
+        <VBox spacing="5">
+            <Label text="Connection Timeout (seconds)" styleClass="field-label"/>
+            <TextField fx:id="timeoutField" promptText="30"/>
+        </VBox>
+    </VBox>
+    
+    <!-- Status and Progress -->
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <ProgressIndicator fx:id="testProgress" prefWidth="20" prefHeight="20" visible="false"/>
+        <Label fx:id="statusLabel" styleClass="status-label"/>
+        <Region HBox.hgrow="ALWAYS"/>
+    </HBox>
+    
+    <!-- Buttons -->
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+        <Button fx:id="testButton" text="Test Connection" styleClass="test-button"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="cancelButton" text="Cancel" styleClass="cancel-button"/>
+        <Button fx:id="saveButton" text="Save Connection" styleClass="save-button"/>
+    </HBox>
+    
+</VBox>

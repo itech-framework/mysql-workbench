@@ -1,0 +1,150 @@
+.alert {
+	-fx-background-color: white;
+	-fx-border-color: #e0e0e0;
+	-fx-border-radius: 8;
+	-fx-border-width: 1;
+	-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 10, 0.5, 0, 0);
+	-fx-max-width: 500;
+	-fx-max-height: 350;
+	-fx-padding: 2;
+}
+
+.alert-title {
+	-fx-font-size: 16px;
+	-fx-font-weight: bold;
+	-fx-text-fill: #2c3e50;
+}
+
+.alert-content {
+	-fx-font-size: 14px;
+	-fx-text-fill: #34495e;
+	-fx-wrap-text: true;
+}
+
+.alert-header {
+	-fx-background-color: #f8f9fa;
+	-fx-background-radius: 8 8 0 0;
+	-fx-padding: 15;
+}
+
+.alert-body {
+	-fx-padding: 20;
+	-fx-spacing: 15;
+}
+
+.alert-footer {
+	-fx-background-color: #f8f9fa;
+	-fx-background-radius: 0 0 8 8;
+	-fx-padding: 15;
+	-fx-spacing: 10;
+}
+
+.success-alert {
+	-fx-border-color: #2ecc71;
+}
+
+.success-header {
+	-fx-background-color: #d5f4e6;
+}
+
+.info-alert {
+	-fx-border-color: #3498db;
+}
+
+.info-header {
+	-fx-background-color: #d6eaf8;
+}
+
+.warning-alert {
+	-fx-border-color: #f39c12;
+}
+
+.warning-header {
+	-fx-background-color: #fef9e7;
+}
+
+.error-alert {
+	-fx-border-color: #e74c3c;
+}
+
+.error-header {
+	-fx-background-color: #fadbd8;
+}
+
+.confirm-alert {
+	-fx-border-color: #9b59b6;
+}
+
+.confirm-header {
+	-fx-background-color: #e8daef;
+}
+
+.primary-button {
+	-fx-background-color: #3498db;
+	-fx-text-fill: white;
+	-fx-font-weight: bold;
+	-fx-background-radius: 6;
+	-fx-padding: 8 20;
+	-fx-cursor: hand;
+}
+
+.primary-button:hover {
+	-fx-background-color: #2980b9;
+}
+
+.secondary-button {
+	-fx-background-color: #95a5a6;
+	-fx-text-fill: white;
+	-fx-font-weight: bold;
+	-fx-background-radius: 6;
+	-fx-padding: 8 20;
+	-fx-cursor: hand;
+}
+
+.secondary-button:hover {
+	-fx-background-color: #7f8c8d;
+}
+
+.success-button {
+	-fx-background-color: #2ecc71;
+	-fx-text-fill: white;
+	-fx-font-weight: bold;
+	-fx-background-radius: 6;
+	-fx-padding: 8 20;
+	-fx-cursor: hand;
+}
+
+.success-button:hover {
+	-fx-background-color: #27ae60;
+}
+
+.danger-button {
+	-fx-background-color: #e74c3c;
+	-fx-text-fill: white;
+	-fx-font-weight: bold;
+	-fx-background-radius: 6;
+	-fx-padding: 8 20;
+	-fx-cursor: hand;
+}
+
+.danger-button:hover {
+	-fx-background-color: #c0392b;
+}
+
+.warning-button {
+	-fx-background-color: #f39c12;
+	-fx-text-fill: white;
+	-fx-font-weight: bold;
+	-fx-background-radius: 6;
+	-fx-padding: 8 20;
+	-fx-cursor: hand;
+}
+
+.warning-button:hover {
+	-fx-background-color: #d68910;
+}
+
+.icon-label {
+	-fx-font-size: 24px;
+	-fx-padding: 0 10 0 0;
+}
