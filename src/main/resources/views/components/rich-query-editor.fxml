@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane fx:id="root" xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
+            styleClass="rich-query-editor"
+            stylesheets="@/static/css/rich-query-editor.css">
+    
+    <center>
+        <StackPane fx:id="editorContainer" styleClass="editor-container">
+            <!-- The CodeArea will be created programmatically and added to this StackPane -->
+        </StackPane>
+    </center>
+    
+</BorderPane>
