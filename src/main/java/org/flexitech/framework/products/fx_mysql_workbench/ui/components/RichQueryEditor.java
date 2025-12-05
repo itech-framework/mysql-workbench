@@ -101,6 +101,14 @@ public class RichQueryEditor {
 	// Store current diagnostics for combining with syntax highlighting
 	private List<Diagnostic> currentDiagnostics = new ArrayList<>();
 
+	// Current database connection
+	private String currentDatabase;
+	private boolean isDatabaseConnected = false;
+
+	// Store original and processed text for logging
+	private String lastOriginalText = "";
+	private String lastProcessedText = "";
+
 	@OnInit
 	private void onInit() {
 		sqlHighlighter = new SQLHighlighter();
@@ -109,7 +117,7 @@ public class RichQueryEditor {
 		initializeTooltips();
 		setupEnhancedFeatures();
 
-		System.out.println("SQL Editor initialized with test query");
+		System.out.println("SQL Editor initialized with enhanced error filtering");
 	}
 
 	@PreDestroy
@@ -124,6 +132,9 @@ public class RichQueryEditor {
 	}
 
 	public void setDatabaseConnection(String host, int port, String user, String database, String password) {
+		this.currentDatabase = database;
+		this.isDatabaseConnected = true;
+
 		if (lspClient != null) {
 			lspClient.setDatabaseConnection(host, port, user, database, password);
 		}
@@ -146,6 +157,9 @@ public class RichQueryEditor {
 		codeArea.textProperty().addListener((obs, oldVal, newVal) -> {
 			editorText.set(newVal);
 			fireTextChanged(newVal);
+
+			// Store original text
+			lastOriginalText = newVal;
 
 			// Update LSP document
 			if (lspClient != null) {
@@ -196,8 +210,8 @@ public class RichQueryEditor {
 	}
 
 	private void startTooltipAutoHideThread() {
-		new Thread(() -> {
-			while (true) {
+		Thread tooltipThread = new Thread(() -> {
+			while (!Thread.currentThread().isInterrupted()) {
 				try {
 					Thread.sleep(100);
 					long currentTime = System.currentTimeMillis();
@@ -212,10 +226,13 @@ public class RichQueryEditor {
 						});
 					}
 				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
 					break;
 				}
 			}
-		}).start();
+		});
+		tooltipThread.setDaemon(true);
+		tooltipThread.start();
 	}
 
 	private void setupEnhancedFeatures() {
@@ -258,8 +275,6 @@ public class RichQueryEditor {
 			return position >= start && position <= end;
 		}).collect(Collectors.toList());
 	}
-
-	
 
 	private void showErrorTooltip(List<Diagnostic> diagnostics, MouseEvent event) {
 		StringBuilder tooltipText = new StringBuilder();
@@ -319,7 +334,6 @@ public class RichQueryEditor {
 			return;
 		}
 
-		// Always use basic highlighting since semantic tokens might not be supported
 		applyBasicHighlighting(text);
 	}
 
@@ -327,8 +341,6 @@ public class RichQueryEditor {
 		StyleSpans<Collection<String>> spans = sqlHighlighter.highlight(text, currentDiagnostics);
 		codeArea.setStyleSpans(0, spans);
 	}
-
-	
 
 	private int getOffset(Position pos) {
 		String text = codeArea.getText();
@@ -356,6 +368,12 @@ public class RichQueryEditor {
 			try {
 				lspClient = new AdvanceSQLLanguageServerClient();
 
+				// Set database connection if available
+				if (currentDatabase != null) {
+					// We'll set the connection details when setDatabaseConnection is called
+					// The host, port, user, password will be set via setDatabaseConnection method
+				}
+
 				// Start LSP with diagnostics listener
 				lspClient.start(System.getProperty("user.dir"), (uri, diagnostics) -> {
 					Platform.runLater(() -> {
@@ -364,9 +382,10 @@ public class RichQueryEditor {
 				});
 
 				// Open initial document
-				lspClient.openDocument("file:///query.sql", codeArea.getText());
+				String initialText = codeArea.getText();
+				lspClient.openDocument("file:///query.sql", initialText);
 
-				System.out.println("SQL Language Server initialized (note: document symbols not supported)");
+				System.out.println("Enhanced SQL Language Server initialized");
 
 			} catch (Exception e) {
 				System.err.println("Failed to initialize LSP: " + e.getMessage());
@@ -375,9 +394,6 @@ public class RichQueryEditor {
 		});
 	}
 
-	
-
-	
 	// Method to extract symbols from SQL text (since LSP doesn't support document
 	// symbols)
 	private void extractAndUpdateSymbols(String sql) {
@@ -405,12 +421,10 @@ public class RichQueryEditor {
 
 			if (table != null && !table.trim().isEmpty()) {
 				tables.add(table.trim());
-				System.out.println("Found table: " + table.trim());
 			}
 
 			if (alias != null && !alias.trim().isEmpty()) {
 				tables.add(alias.trim());
-				System.out.println("Found table alias: " + alias.trim());
 			}
 		}
 
@@ -422,12 +436,10 @@ public class RichQueryEditor {
 
 			if (table != null && !table.trim().isEmpty()) {
 				tables.add(table.trim());
-				System.out.println("Found table in JOIN: " + table.trim());
 			}
 
 			if (alias != null && !alias.trim().isEmpty()) {
 				tables.add(alias.trim());
-				System.out.println("Found table alias: " + alias.trim());
 			}
 		}
 
@@ -454,11 +466,9 @@ public class RichQueryEditor {
 							String[] parts = lastWord.split("\\.");
 							if (parts.length == 2) {
 								columns.add(parts[1]);
-								System.out.println("Found column: " + parts[1]);
 							}
 						} else if (!isSQLKeyword(lastWord) && !lastWord.equals("*")) {
 							columns.add(lastWord);
-							System.out.println("Found column: " + lastWord);
 						}
 					}
 				}
@@ -475,18 +485,32 @@ public class RichQueryEditor {
 	}
 
 	private boolean isSQLKeyword(String word) {
-		if (word == null || word.trim().isEmpty())
+		if (word == null || word.trim().isEmpty()) {
 			return false;
+		}
 
-		String upperWord = word.trim().toUpperCase();
+		word = word.trim().toUpperCase();
 
-		// Check against common SQL keywords
-		String[] keywords = { "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "IN", "IS", "NULL", "GROUP", "BY", "ORDER",
-				"HAVING", "LIMIT", "OFFSET", "JOIN", "ON", "AS", "DISTINCT", "COUNT", "SUM", "AVG", "MIN", "MAX",
-				"BETWEEN", "LIKE", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP", "TABLE", "INDEX", "VIEW",
-				"PROCEDURE", "FUNCTION", "DATABASE" };
+		// Common SQL keywords
+		String[] keywords = { "SELECT", "FROM", "WHERE", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP",
+				"TABLE", "DATABASE", "INDEX", "VIEW", "TRIGGER", "PROCEDURE", "FUNCTION", "JOIN", "INNER", "LEFT",
+				"RIGHT", "OUTER", "ON", "USING", "GROUP", "BY", "ORDER", "HAVING", "LIMIT", "OFFSET", "DISTINCT", "ALL",
+				"AS", "AND", "OR", "NOT", "IN", "BETWEEN", "LIKE", "IS", "NULL", "UNION", "INTERSECT", "EXCEPT", "CASE",
+				"WHEN", "THEN", "ELSE", "END", "VALUES", "SET", "INTO", "TRUE", "FALSE", "PRIMARY", "KEY", "FOREIGN",
+				"REFERENCES", "CONSTRAINT", "UNIQUE", "CHECK", "DEFAULT", "AUTO_INCREMENT", "COMMENT", "ENGINE",
+				"CHARSET", "COLLATE", "BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "TRANSACTION", "GRANT", "REVOKE",
+				"PRIVILEGES", "COUNT", "SUM", "AVG", "MIN", "MAX", "CONCAT", "UPPER", "LOWER", "SUBSTRING", "DATE",
+				"NOW", "CURDATE", "CURTIME", "TIMESTAMP", "CAST", "CONVERT", "COALESCE", "IFNULL", "NULLIF", "ROUND",
+				"TRUNCATE", "CEILING", "FLOOR", "ABS", "MOD", "POWER", "SQRT", "EXP", "LOG", "LOG10", "SIN", "COS",
+				"TAN", "ASIN", "ACOS", "ATAN", "DESC", "ASC" };
 
-		return Arrays.asList(keywords).contains(upperWord);
+		for (String keyword : keywords) {
+			if (keyword.equals(word)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private void setupCompletionPopup() {
@@ -769,30 +793,63 @@ public class RichQueryEditor {
 		if (diagnostics == null)
 			diagnostics = new ArrayList<>();
 
-		// Filter out style/lint errors
-		diagnostics = filterStyleErrors(diagnostics);
+		System.out.println("\n=== Raw LSP Diagnostics (" + diagnostics.size() + " items) ===");
+		for (Diagnostic d : diagnostics) {
+			Position start = d.getRange().getStart();
+			System.out.println(d.getSeverity() + " at line " + (start.getLine() + 1) + ": " + d.getMessage());
+		}
+
+		// Filter out unnecessary errors
+		List<Diagnostic> filteredDiagnostics = filterDiagnostics(diagnostics);
+
+		System.out.println("\n=== Filtered Diagnostics (" + filteredDiagnostics.size() + " items) ===");
+		for (Diagnostic d : filteredDiagnostics) {
+			Position start = d.getRange().getStart();
+			System.out.println("✓ " + d.getSeverity() + " at line " + (start.getLine() + 1) + ": " + d.getMessage());
+		}
 
 		// Store diagnostics
-		currentDiagnostics = diagnostics;
-
-		if (!diagnostics.isEmpty()) {
-			System.out.println("\n=== SQL Diagnostics ===");
-			for (Diagnostic d : diagnostics) {
-				System.out.println(d.getSeverity() + ": " + d.getMessage() + " at line "
-						+ (d.getRange().getStart().getLine() + 1));
-			}
-		}
+		currentDiagnostics = filteredDiagnostics;
 
 		// Re-apply highlighting
 		applyEnhancedHighlighting(codeArea.getText());
 	}
 
-	private List<Diagnostic> filterStyleErrors(List<Diagnostic> diagnostics) {
-		return diagnostics.stream().filter(d -> !d.getMessage().toLowerCase().contains("linebreak")
-				&& !d.getMessage().toLowerCase().contains("should be")
-				&& !d.getMessage().toLowerCase().contains("must be") && !d.getMessage().toLowerCase().contains("style")
-				&& !d.getMessage().toLowerCase().contains("formatting")
-				&& !d.getMessage().toLowerCase().contains("indent")).collect(Collectors.toList());
+	private List<Diagnostic> filterDiagnostics(List<Diagnostic> diagnostics) {
+		List<Diagnostic> filtered = new ArrayList<>();
+
+		for (Diagnostic d : diagnostics) {
+			String message = d.getMessage();
+			if (message == null)
+				continue;
+
+			String lowerMsg = message.toLowerCase();
+
+			// Filter out common false positives
+			boolean shouldSkip = lowerMsg.contains("but \".\" found") || lowerMsg.contains("unexpected '.'")
+					|| (lowerMsg.contains("expected") && lowerMsg.contains("'.'")) || lowerMsg.contains("inside string")
+					|| lowerMsg.contains("string literal")
+					|| (!isDatabaseConnected && lowerMsg.contains("table")
+							&& (lowerMsg.contains("not found") || lowerMsg.contains("doesn't exist")))
+					|| (currentDatabase == null && lowerMsg.contains("database")
+							&& (lowerMsg.contains("not selected") || lowerMsg.contains("doesn't exist")))
+					|| lowerMsg.contains("you have an error in your sql syntax")
+					|| (lowerMsg.contains("syntax error") && lowerMsg.contains("near")) ||
+					// Add these new conditions for formatting/linting messages
+					lowerMsg.contains("linebreak") || lowerMsg.contains("line break") || lowerMsg.contains("indent")
+					|| lowerMsg.contains("whitespace") || lowerMsg.contains("formatting") || lowerMsg.contains("style")
+					|| (lowerMsg.contains("required") && lowerMsg.contains("after") && (lowerMsg.contains("select")
+							|| lowerMsg.contains("from") || lowerMsg.contains("where") || lowerMsg.contains("join")))
+					||
+					// Also filter out any messages about code style rather than syntax
+					(d.getSeverity() != null && d.getSeverity().name().equals("Warning") && lowerMsg.contains("code"));
+
+			if (!shouldSkip) {
+				filtered.add(d);
+			}
+		}
+
+		return filtered;
 	}
 
 	private void setupContextMenu() {

@@ -7,10 +7,14 @@ import java.util.Map;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.flexitech.framework.products.fx_mysql_workbench.common.CommonConstant;
+import org.flexitech.framework.products.fx_mysql_workbench.common.enums.DatabaseViewType;
 import org.flexitech.framework.products.fx_mysql_workbench.config.ConnectionConfig;
 import org.flexitech.framework.products.fx_mysql_workbench.models.DatabaseObject;
+import org.flexitech.framework.products.fx_mysql_workbench.models.DatabaseView;
 import org.flexitech.framework.products.fx_mysql_workbench.services.mysql.MySQLService;
 import org.flexitech.framework.products.fx_mysql_workbench.ui.components.RichQueryEditor;
+import org.flexitech.framework.products.fx_mysql_workbench.utils.database.DatabaseActionHandler;
+import org.flexitech.framework.products.fx_mysql_workbench.utils.database.DatabaseContextMenuFactory;
 
 import io.github.itech_framework.core.annotations.dependency.Use;
 import io.github.itech_framework.core.annotations.methods.OnInit;
@@ -22,8 +26,8 @@ import io.github.itech_framework.java_fx.router.Router;
 import io.github.itech_framework.java_fx.router.core.Routable;
 import io.github.itech_framework.java_fx.utils.concurrent.BackgroundTaskService;
 import javafx.application.Platform;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -31,11 +35,8 @@ import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -44,12 +45,14 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 @FxController
-public class EditorController implements Routable {
+public class EditorController implements Routable, DatabaseActionHandler {
 
 	private final Logger logger = LogManager.getLogger(getClass());
 
@@ -60,7 +63,7 @@ public class EditorController implements Routable {
 	private MySQLService mySQLService;
 
 	@FXML
-	private TreeView<String> connectionsTreeView;
+	private TreeView<DatabaseView> connectionsTreeView;
 	@FXML
 	private Label connectionNameLabel;
 	@FXML
@@ -86,17 +89,21 @@ public class EditorController implements Routable {
 	private Map<String, Tab> queryTabs = new HashMap<>();
 	private Map<String, RichQueryEditor> tabEditors = new HashMap<>();
 
-	private ObjectProperty<String> usedDataName = new SimpleObjectProperty<String>("");
+	private StringProperty usedDatabaseName = new SimpleStringProperty("");
 
+	private DatabaseContextMenuFactory contextMenuFactory;
+	
 	@OnInit
 	public void onInit() {
+		contextMenuFactory = new DatabaseContextMenuFactory(this, usedDatabaseName);
+		
 		setupQueryHistory();
 		queryHistoryList.setItems(queryHistory);
 		updateStatus("Ready to connect");
 		setUpTreeActionListener();
 		// Listen for tab changes to update the active editor
 
-		usedDataName.addListener((observable, oldValue, newValue) -> {
+		usedDatabaseName.addListener((observable, oldValue, newValue) -> {
 		    if (oldValue != newValue && CommonValidator.validString(newValue)) {
 		        mySQLService.useDatabase(newValue);
 		        
@@ -123,46 +130,75 @@ public class EditorController implements Routable {
 
 	private void setUpTreeActionListener() {
 	    connectionsTreeView.setCellFactory(tv -> {
-	        TreeCell<String> cell = new TreeCell<>() {
+	        TreeCell<DatabaseView> cell = new TreeCell<>() {
 	            @Override
-	            protected void updateItem(String item, boolean empty) {
+	            protected void updateItem(DatabaseView item, boolean empty) {
 	                super.updateItem(item, empty);
-	                setText(empty ? null : item);
+	                setText(empty ? null : item.getName());
 	                
 	                // Clear previous style
 	                setStyle("");
 	                
-	                if (!empty && item != null) {
-	                    TreeItem<String> treeItem = getTreeItem();
-	                    if (treeItem != null) {
-	                        TreeItem<String> parent = treeItem.getParent();
-	                        
-	                        // Check if this is a database item (child of "Databases" root)
-	                        if (parent != null && connectionsTreeView.getRoot() != null && 
-	                            parent == connectionsTreeView.getRoot()) {
-	                            // This is a database node
-	                            if (item.equals(usedDataName.get())) {
-	                                setStyle("-fx-font-weight: bold; -fx-text-fill: #2c3e50;");
-	                            } else {
-	                                setStyle("-fx-font-weight: normal;");
-	                            }
-	                        }
-	                    }
-	                }
+	                if (empty || item == null) {
+                        setText(null);
+                        setGraphic(null);
+                        setContextMenu(null);
+                        setStyle("");
+                    } else {
+                        setText(item.getName());
+                        
+                        // Apply styling based on type and current database
+                        applyItemStyle(item);
+                        
+                        // Create context menu using factory
+                        TreeItem<DatabaseView> treeItem = getTreeItem();
+                        setContextMenu(contextMenuFactory.createContextMenu(item, treeItem));
+                    }
 	            }
+
+				
+
+	            private void applyItemStyle(DatabaseView item) {
+                    String style = "";
+                    
+                    // Bold for currently used database
+                    if (item.getType() == DatabaseViewType.DATABASE && 
+                        item.getName().equals(usedDatabaseName.get())) {
+                        style += "-fx-font-weight: bold; -fx-text-fill: #2c3e50;";
+                    }
+                    
+                    // Different colors for different types
+                    switch (item.getType()) {
+                        case TABLE:
+                            style += "-fx-text-fill: #2980b9;";
+                            break;
+                        case VIEW:
+                            style += "-fx-text-fill: #27ae60;";
+                            break;
+                        case PROCEDURE:
+                            style += "-fx-text-fill: #8e44ad;";
+                            break;
+                        case FUNCTIONS:
+                            style += "-fx-text-fill: #d35400;";
+                            break;
+					default:
+						break;
+                    }
+                    
+                    setStyle(style);
+                }
 	        };
 
 	        cell.setOnMouseClicked(event -> {
 	            if (event.getClickCount() == 2 && !cell.isEmpty()) {
-	                TreeItem<String> treeItem = cell.getTreeItem();
-	                String value = treeItem.getValue();
+	                TreeItem<DatabaseView> treeItem = cell.getTreeItem();
+	                DatabaseView value = treeItem.getValue();
 	                
 	                // Check if this is a database node
-	                if (treeItem != null && treeItem.getParent() != null && 
-	                    treeItem.getParent() == connectionsTreeView.getRoot()) {
+	                if (DatabaseViewType.DATABASE.equals(value.getType())) {
 	                    
 	                    // Double-click on database node - set as current database
-	                    usedDataName.set(value);
+	                    usedDatabaseName.set(value.getName());
 	                    
 	                    // Show confirmation
 	                    updateStatus("Now using database: " + value);
@@ -171,6 +207,10 @@ public class EditorController implements Routable {
 	                    connectionsTreeView.refresh();
 	                }
 	            }
+	        });
+	        
+	        cell.setOnContextMenuRequested(event -> {
+	        	
 	        });
 
 	        return cell;
@@ -255,7 +295,7 @@ public class EditorController implements Routable {
 		}
 
 		// Show loading state
-		connectionsTreeView.setRoot(new TreeItem<>("Connecting..."));
+		connectionsTreeView.setRoot(new TreeItem<>(new DatabaseView(DatabaseViewType.OTHER, "Connecting...")));
 		connectionDetailsPanel.setVisible(false);
 		updateStatus("Connecting to database...");
 
@@ -283,12 +323,12 @@ public class EditorController implements Routable {
 			showConnectionDetails();
 		}), error -> Platform.runLater(() -> {
 			showError("Connection failed: " + error.getMessage());
-			connectionsTreeView.setRoot(new TreeItem<>("Connection Failed"));
+			connectionsTreeView.setRoot(new TreeItem<>(DatabaseView.placeholderView("Connection failed!")));
 		}));
 	}
 
 	private void setupDatabaseTree() {
-		TreeItem<String> root = new TreeItem<>("Databases");
+		TreeItem<DatabaseView> root = new TreeItem<>(new DatabaseView(DatabaseViewType.DATABASES_PARENT, "Databases"));
 		connectionsTreeView.setRoot(root);
 		connectionsTreeView.setShowRoot(true);
 
@@ -304,32 +344,30 @@ public class EditorController implements Routable {
 	}
 
 	@SuppressWarnings("unchecked")
-	private void loadDatabases(TreeItem<String> root) {
+	private void loadDatabases(TreeItem<DatabaseView> root) {
 	    root.getChildren().clear();
-	    root.getChildren().add(new TreeItem<>("Loading..."));
+	    root.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Loading...")));
 
 	    BackgroundTaskService.getInstance().executeTask(() -> mySQLService.getDatabases(),
 	            databases -> Platform.runLater(() -> {
 	                root.getChildren().clear();
 	                for (String dbName : databases) {
-	                    TreeItem<String> dbItem = new TreeItem<>(dbName);
+	                    TreeItem<DatabaseView> dbItem = new TreeItem<>(new DatabaseView(DatabaseViewType.DATABASE, dbName));
 
 	                    // Add placeholder children that will load on expand
-	                    TreeItem<String> tablesPlaceholder = new TreeItem<>("Tables (0)");
-	                    TreeItem<String> viewsPlaceholder = new TreeItem<>("Views (0)");
-	                    TreeItem<String> proceduresPlaceholder = new TreeItem<>("Procedures (0)");
-	                    TreeItem<String> functionsPlaceholder = new TreeItem<>("Functions (0)");
+	                    TreeItem<DatabaseView> tablesPlaceholder = new TreeItem<>(new DatabaseView(DatabaseViewType.TABLES_PARENT,"Tables (0)"));
+	                    TreeItem<DatabaseView> viewsPlaceholder = new TreeItem<>(new DatabaseView(DatabaseViewType.VIEWS_PARENT,"Views (0)"));
+	                    TreeItem<DatabaseView> proceduresPlaceholder = new TreeItem<>(new DatabaseView(DatabaseViewType.PRODUCERS_PARENT,"Producers (0)"));
+	                    TreeItem<DatabaseView> functionsPlaceholder = new TreeItem<>(new DatabaseView(DatabaseViewType.FUNCTIONS_PARENT,"Functions (0)"));
 
 	                    dbItem.getChildren().addAll(tablesPlaceholder, viewsPlaceholder, proceduresPlaceholder,
 	                            functionsPlaceholder);
 
-	                    // Set expand listener to load data on demand
-	                    // We need to store the listener reference to avoid adding multiple listeners
 	                    dbItem.expandedProperty().addListener((obs, wasExpanded, isNowExpanded) -> {
 	                        if (isNowExpanded && !wasExpanded) {
 	                            // Check if we still have placeholder children
 	                            if (!dbItem.getChildren().isEmpty() && 
-	                                dbItem.getChildren().get(0).getValue().startsWith("Tables (0)")) {
+	                                DatabaseViewType.TABLES_PARENT.equals(dbItem.getChildren().get(0).getValue().getType())) {
 	                                loadDatabaseObjects(dbItem, dbName);
 	                            }
 	                        }
@@ -338,26 +376,25 @@ public class EditorController implements Routable {
 	                    root.getChildren().add(dbItem);
 	                }
 
-	                // Auto-select current database if available
 	                String currentDb = mySQLService.getCurrentDatabase();
 	                if (currentDb != null) {
-	                    for (TreeItem<String> dbItem : root.getChildren()) {
-	                        if (dbItem.getValue().equals(currentDb)) {
+	                    for (TreeItem<DatabaseView> dbItem : root.getChildren()) {
+	                        if (dbItem.getValue().getName().equals(currentDb)) {
 	                            connectionsTreeView.getSelectionModel().select(dbItem);
-	                            usedDataName.set(currentDb);
+	                            usedDatabaseName.set(currentDb);
 	                            break;
 	                        }
 	                    }
 	                }
 	            }), error -> Platform.runLater(() -> {
 	                root.getChildren().clear();
-	                root.getChildren().add(new TreeItem<>("Error loading databases"));
+	                root.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Error loading databases")));
 	                showError("Failed to load databases: " + error.getMessage());
 	            }));
 	}
 
 	@SuppressWarnings("unchecked")
-	private void loadDatabaseObjects(TreeItem<String> dbItem, String databaseName) {
+	private void loadDatabaseObjects(TreeItem<DatabaseView> dbItem, String databaseName) {
 	    // Change cursor to wait
 	    connectionsTreeView.setCursor(Cursor.WAIT);
 	    
@@ -387,7 +424,7 @@ public class EditorController implements Routable {
 	        } finally {
 	            // Restore original database if needed
 	            if (currentDatabase != null && !currentDatabase.equals(databaseName) && 
-	                !databaseName.equals(usedDataName.get())) {
+	                !databaseName.equals(usedDatabaseName.get())) {
 	                mySQLService.useDatabase(currentDatabase);
 	            }
 	        }
@@ -401,34 +438,34 @@ public class EditorController implements Routable {
 	        dbItem.getChildren().clear();
 	        
 	        // Add tables
-	        TreeItem<String> tablesItem = new TreeItem<>("Tables (" + objects.get("tables").size() + ")");
+	        TreeItem<DatabaseView> tablesItem = new TreeItem<>(new DatabaseView(DatabaseViewType.TABLES_PARENT, "Tables (" + objects.get("tables").size() + ")"));
 	        for (DatabaseObject table : objects.get("tables")) {
-	            TreeItem<String> tableItem = new TreeItem<>(table.getName());
-	            tableItem.getChildren().add(new TreeItem<>("Columns"));
-	            tableItem.getChildren().add(new TreeItem<>("Indexes"));
-	            tableItem.getChildren().add(new TreeItem<>("Data"));
+	            TreeItem<DatabaseView> tableItem = new TreeItem<>(new DatabaseView(DatabaseViewType.TABLE, table.getName()));
+	            tableItem.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Columns")));
+	            tableItem.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Indexes")));
+	            tableItem.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Data")));
 	            tablesItem.getChildren().add(tableItem);
 	            
 	            databaseObjects.put(loadedDatabase + "." + table.getName(), table);
 	        }
 	        
 	        // Add views
-	        TreeItem<String> viewsItem = new TreeItem<>("Views (" + objects.get("views").size() + ")");
+	        TreeItem<DatabaseView> viewsItem = new TreeItem<>(new DatabaseView(DatabaseViewType.VIEWS_PARENT, "Views (" + objects.get("views").size() + ")"));
 	        for (DatabaseObject view : objects.get("views")) {
-	            viewsItem.getChildren().add(new TreeItem<>(view.getName()));
+	            viewsItem.getChildren().add(new TreeItem<>(new DatabaseView(DatabaseViewType.VIEW, view.getName())));
 	            databaseObjects.put(loadedDatabase + "." + view.getName(), view);
 	        }
 	        
 	        // Add procedures
-	        TreeItem<String> proceduresItem = new TreeItem<>("Procedures (" + objects.get("procedures").size() + ")");
+	        TreeItem<DatabaseView> proceduresItem = new TreeItem<>(new DatabaseView(DatabaseViewType.PRODUCERS_PARENT, "Procedures (" + objects.get("procedures").size() + ")"));
 	        for (DatabaseObject proc : objects.get("procedures")) {
-	            proceduresItem.getChildren().add(new TreeItem<>(proc.getName()));
+	            proceduresItem.getChildren().add(new TreeItem<>(new DatabaseView(DatabaseViewType.PROCEDURE, proc.getName())));
 	        }
 	        
 	        // Add functions
-	        TreeItem<String> functionsItem = new TreeItem<>("Functions (" + objects.get("functions").size() + ")");
+	        TreeItem<DatabaseView> functionsItem = new TreeItem<>(new DatabaseView(DatabaseViewType.FUNCTIONS_PARENT, "Functions (" + objects.get("functions").size() + ")"));
 	        for (DatabaseObject func : objects.get("functions")) {
-	            functionsItem.getChildren().add(new TreeItem<>(func.getName()));
+	            functionsItem.getChildren().add(new TreeItem<>(new DatabaseView(DatabaseViewType.FUNCTIONS, func.getName())));
 	        }
 	        
 	        dbItem.getChildren().addAll(tablesItem, viewsItem, proceduresItem, functionsItem);
@@ -440,18 +477,18 @@ public class EditorController implements Routable {
 	    }), error -> Platform.runLater(() -> {
 	        connectionsTreeView.setCursor(Cursor.DEFAULT);
 	        dbItem.getChildren().clear();
-	        dbItem.getChildren().add(new TreeItem<>("Error loading objects"));
+	        dbItem.getChildren().add(new TreeItem<>(DatabaseView.placeholderView("Error loading objects")));
 	        showError("Failed to load database objects: " + error.getMessage());
 	    }));
 	}
-	private void handleNodeSelection(TreeItem<String> node) {
+	private void handleNodeSelection(TreeItem<DatabaseView> node) {
 		if (node == null || node.isLeaf())
 			return;
 
 //		String nodeValue = node.getValue();
 
-		if (node.getParent() != null && node.getParent().getValue().startsWith("Tables")) {
-			String tableName = node.getValue();
+		if(DatabaseViewType.TABLE.equals(node.getValue().getType())) {
+			String tableName = node.getValue().getName();
 			String databaseName = getDatabaseNameFromNode(node);
 
 			if (databaseName != null) {
@@ -460,11 +497,11 @@ public class EditorController implements Routable {
 		}
 	}
 
-	private String getDatabaseNameFromNode(TreeItem<String> node) {
-		TreeItem<String> current = node;
+	private String getDatabaseNameFromNode(TreeItem<DatabaseView> node) {
+		TreeItem<DatabaseView> current = node;
 		while (current != null) {
-			if (current.getParent() == connectionsTreeView.getRoot()) {
-				return current.getValue();
+			if (DatabaseViewType.DATABASE.equals(current.getValue().getType())) {
+				return current.getValue().getName();
 			}
 			current = current.getParent();
 		}
@@ -520,17 +557,19 @@ public class EditorController implements Routable {
 
 	@FXML
 	private void createNewQueryTab() {
-		createQueryTab(null);
+		int tabNumber = queryTabPane.getTabs().size() + 1;
+		createQueryTab("Query " + tabNumber, "");
 	}
 
 	private void createInitialQueryTab() {
-		createQueryTab("");
+		int tabNumber = queryTabPane.getTabs().size() + 1;
+		createQueryTab("Query " + tabNumber, "");
 	}
 
-	private void createQueryTab(String initialQuery) {
-		int tabNumber = queryTabPane.getTabs().size() + 1;
+	private void createQueryTab(String tab,String initialQuery) {
+		
         String tabId = "query_" + System.currentTimeMillis();
-        Tab newTab = new Tab("Query " + tabNumber);
+        Tab newTab = new Tab(tab);
         newTab.setId(tabId);
         newTab.setClosable(true);
 
@@ -561,12 +600,12 @@ public class EditorController implements Routable {
             }
             
             // IMPORTANT: Set current database connection to LSP
-            if (currentConnection != null && usedDataName.get() != null) {
+            if (currentConnection != null && usedDatabaseName.get() != null) {
                 richEditor.setDatabaseConnection(
                     currentConnection.getHost(),
                     currentConnection.getPort(),
                     currentConnection.getUsername(),
-                    usedDataName.get(),
+                    usedDatabaseName.get(),
                     currentConnection.getPassword()
                 );
             }
@@ -769,7 +808,7 @@ public class EditorController implements Routable {
 				explainResult -> Platform.runLater(() -> {
 					if (explainResult.isSuccess() && explainResult.hasData()) {
 						// Create a new tab for explain results
-						createQueryTab("EXPLAIN " + query);
+						createQueryTab("EXPLAIN","EXPLAIN " + query);
 						updateStatus("Explain completed");
 					} else {
 						showError("Failed to explain query: " + explainResult.getMessage());
@@ -795,9 +834,6 @@ public class EditorController implements Routable {
 		updateStatus("Query formatted");
 	}
 
-	private void updateStatus(String message) {
-		logger.debug("Editor: " + message);
-	}
 
 	private void updateQueryStatus(String tabId, String message, String color) {
 		Tab tab = queryTabs.get(tabId);
@@ -834,46 +870,38 @@ public class EditorController implements Routable {
 		}
 	}
 
-	private ContextMenu createDynamicContextMenuForTable(TreeCell<String> cell) {
-
-		ContextMenu contextMenu = new ContextMenu();
-
-		MenuItem selectAllItem = new MenuItem("Select All");
-		selectAllItem.setOnAction(e -> {
-			String tableName = cell.getItem();
-			System.out.println("SELECT * FROM " + tableName);
-			// TODO: Call your SQL executor here
-		});
-
-		MenuItem alterTableItem = new MenuItem("Alter Table");
-		alterTableItem.setOnAction(e -> {
-			String tableName = cell.getItem();
-			System.out.println("ALTER TABLE " + tableName);
-			// TODO: Open alter table dialog
-		});
-
-		MenuItem clearTableItem = new MenuItem("Clear Table");
-		clearTableItem.setOnAction(e -> {
-			String tableName = cell.getItem();
-			System.out.println("TRUNCATE TABLE " + tableName);
-		});
-
-		MenuItem dropTableItem = new MenuItem("Drop Table");
-		dropTableItem.setOnAction(e -> {
-			String tableName = cell.getItem();
-			System.out.println("DROP TABLE " + tableName);
-		});
-
-		MenuItem refreshItem = new MenuItem("Refresh");
-		refreshItem.setOnAction(e -> {
-			System.out.println("Refreshing table list...");
-		});
-
-		contextMenu.getItems().addAll(selectAllItem, new SeparatorMenuItem(), alterTableItem, clearTableItem,
-				dropTableItem, new SeparatorMenuItem(), refreshItem);
-
-		return contextMenu;
-	}
+	/*
+	 * private ContextMenu createDynamicContextMenuForTable(TreeCell<String> cell) {
+	 * 
+	 * ContextMenu contextMenu = new ContextMenu();
+	 * 
+	 * MenuItem selectAllItem = new MenuItem("Select All");
+	 * selectAllItem.setOnAction(e -> { String tableName = cell.getItem();
+	 * System.out.println("SELECT * FROM " + tableName); // TODO: Call your SQL
+	 * executor here });
+	 * 
+	 * MenuItem alterTableItem = new MenuItem("Alter Table");
+	 * alterTableItem.setOnAction(e -> { String tableName = cell.getItem();
+	 * System.out.println("ALTER TABLE " + tableName); // TODO: Open alter table
+	 * dialog });
+	 * 
+	 * MenuItem clearTableItem = new MenuItem("Clear Table");
+	 * clearTableItem.setOnAction(e -> { String tableName = cell.getItem();
+	 * System.out.println("TRUNCATE TABLE " + tableName); });
+	 * 
+	 * MenuItem dropTableItem = new MenuItem("Drop Table");
+	 * dropTableItem.setOnAction(e -> { String tableName = cell.getItem();
+	 * System.out.println("DROP TABLE " + tableName); });
+	 * 
+	 * MenuItem refreshItem = new MenuItem("Refresh"); refreshItem.setOnAction(e ->
+	 * { System.out.println("Refreshing table list..."); });
+	 * 
+	 * contextMenu.getItems().addAll(selectAllItem, new SeparatorMenuItem(),
+	 * alterTableItem, clearTableItem, dropTableItem, new SeparatorMenuItem(),
+	 * refreshItem);
+	 * 
+	 * return contextMenu; }
+	 */
 	
 	private void updateLSPForAllTabs(String databaseName) {
         if (currentConnection == null) return;
@@ -905,5 +933,314 @@ public class EditorController implements Routable {
 		 * EventBus.unsubscribe(CommonConstant.EVT_NEW_QUERY_TAB);
 		 * EventBus.unsubscribe(CommonConstant.EVT_FORMAT_QUERY);
 		 */
+	}
+
+	@Override
+    public void onUseDatabase(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        usedDatabaseName.set(database.getName());
+        updateStatus("Now using database: " + database.getName());
+        connectionsTreeView.refresh();
+    }
+    
+    @Override
+    public void onNewQuery(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+    	createQueryTab("", null);
+        //        queryTextArea.setText(query);
+        updateStatus("New query window ready for database: " + database.getName());
+    }
+    
+    @Override
+    public void onCreateTable(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Creating new table in database: " + database.getName());
+        // Show table creation dialog
+        showCreateTableDialog(database);
+    }
+    
+    @Override
+    public void onCreateView(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Creating new view in database: " + database.getName());
+        // Show view creation dialog
+    }
+    
+    @Override
+    public void onCreateProcedure(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Creating new stored procedure in database: " + database.getName());
+        // Show procedure creation dialog
+    }
+    
+    @Override
+    public void onBackupDatabase(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Starting backup for database: " + database.getName());
+        // Show backup dialog
+        showBackupDialog(database);
+    }
+    
+    @Override
+    public void onRestoreDatabase(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Starting restore for database: " + database.getName());
+        // Show restore dialog
+        showRestoreDialog();
+    }
+    
+    @Override
+    public void onDatabaseProperties(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Showing properties for database: " + database.getName());
+        // Show database properties dialog
+        showPropertiesDialog(database);
+    }
+    
+    @Override
+    public void onRefreshDatabase(DatabaseView database, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Refreshing database: " + database.getName());
+        // Refresh database tree
+        refreshTreeItem(treeItem);
+    }
+    
+    // Table Action Implementations
+    
+    @Override
+    public void onOpenTable(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        String query = "SELECT * FROM `" + usedDatabaseName.get()+ "`.`"+ table.getName()+"`";
+		/*
+		 * if (usedDatabaseName.get() != null && !usedDatabaseName.get().isEmpty()) {
+		 * query = "USE " + usedDatabaseName.get() + ";\n" + query; }
+		 */
+        createQueryTab(table.getName(), query);
+//        queryTextArea.setText(query);
+        updateStatus("Opened table: " + table.getName() + " - Ready to query");
+    }
+    
+    @Override
+    public void onSelectTopRows(DatabaseView table, TreeItem<DatabaseView> treeItem, int rowCount) {
+        String query;
+        if (rowCount == -1) {
+            query = "SELECT * FROM " + table.getName();
+        } else {
+            query = "SELECT TOP " + rowCount + " * FROM " + table.getName();
+        }
+        
+        if (usedDatabaseName.get() != null && !usedDatabaseName.get().isEmpty()) {
+            query = "USE " + usedDatabaseName.get() + ";\n" + query;
+        }
+        
+//        queryTextArea.setText(query);
+        updateStatus("Generated SELECT query for table: " + table.getName());
+        
+        // Optionally execute the query
+        // executeQuery(query);
+    }
+    
+    @Override
+    public void onDesignTable(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Opening designer for table: " + table.getName());
+        // Open table design window
+        openTableDesigner(table);
+    }
+    
+    @Override
+    public void onEditTableData(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Opening data editor for table: " + table.getName());
+        // Open data grid for editing
+        openDataEditor(table);
+    }
+    
+    @Override
+    public void onScriptTable(DatabaseView table, TreeItem<DatabaseView> treeItem, String scriptType) {
+        String script = generateTableScript(table, scriptType);
+//        queryTextArea.setText(script);
+        updateStatus("Generated " + scriptType + " script for table: " + table.getName());
+    }
+    
+    @Override
+    public void onRenameTable(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Renaming table: " + table.getName());
+        // Show rename dialog
+        showRenameDialog(table, treeItem);
+    }
+    
+    @Override
+    public void onDeleteTable(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Deleting table: " + table.getName());
+        // Show confirmation dialog
+        showDeleteConfirmation(table, treeItem);
+    }
+    
+    @Override
+    public void onRefreshTable(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Refreshing table: " + table.getName());
+        refreshTreeItem(treeItem);
+    }
+    
+    @Override
+    public void onCopyTableName(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        Clipboard clipboard = Clipboard.getSystemClipboard();
+        ClipboardContent content = new ClipboardContent();
+        content.putString(table.getName());
+        clipboard.setContent(content);
+        updateStatus("Copied table name: " + table.getName());
+    }
+    
+    @Override
+    public void onExportTable(DatabaseView table, TreeItem<DatabaseView> treeItem, String format) {
+        updateStatus("Exporting table " + table.getName() + " to " + format + " format");
+        // Show export dialog
+        showExportDialog(table, format);
+    }
+    
+    // Schema/Folder Actions
+    
+    @Override
+    public void onCreateInSchema(DatabaseView schema, TreeItem<DatabaseView> treeItem, String itemType) {
+        updateStatus("Creating new " + itemType + " in schema: " + schema.getName());
+        // Show creation dialog based on itemType
+        if (itemType.equals("TABLE")) {
+            showCreateTableDialog(schema);
+        } else if (itemType.equals("VIEW")) {
+            showCreateViewDialog(schema);
+        }
+    }
+    
+    @Override
+    public void onRefreshSchema(DatabaseView schema, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Refreshing schema: " + schema.getName());
+        refreshTreeItem(treeItem);
+    }
+    
+    // Common Actions
+    
+    @Override
+    public void onShowProperties(DatabaseView item, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Showing properties for: " + item.getName());
+        showPropertiesDialog(item);
+    }
+    
+    @Override
+    public void onRefreshItem(DatabaseView item, TreeItem<DatabaseView> treeItem) {
+        updateStatus("Refreshing: " + item.getName());
+        refreshTreeItem(treeItem);
+    }
+    
+    @Override
+    public void onCopyName(DatabaseView item, TreeItem<DatabaseView> treeItem) {
+        Clipboard clipboard = Clipboard.getSystemClipboard();
+        ClipboardContent content = new ClipboardContent();
+        content.putString(item.getName());
+        clipboard.setContent(content);
+        updateStatus("Copied name: " + item.getName());
+    }
+    
+    // Helper Methods
+    
+    private void updateStatus(String message) {
+		/*
+		 * if (statusLabel != null) { statusLabel.setText(message); }
+		 */
+        System.out.println("[STATUS] " + message);
+    }
+    
+    private void refreshTreeItem(TreeItem<DatabaseView> treeItem) {
+        // Implement refresh logic here
+        // This might involve re-fetching children from the database
+        System.out.println("Refreshing tree item: " + treeItem.getValue().getName());
+    }
+    
+    private String generateTableScript(DatabaseView table, String scriptType) {
+        // Generate SQL script based on scriptType
+        switch (scriptType) {
+            case "CREATE":
+                return generateCreateScript(table);
+            case "SELECT":
+                return "SELECT * FROM " + table.getName();
+            case "INSERT":
+                return generateInsertScript(table);
+            case "UPDATE":
+                return "UPDATE " + table.getName() + " SET column = value WHERE condition";
+            case "DELETE":
+                return "DELETE FROM " + table.getName() + " WHERE condition";
+            case "DROP":
+                return "DROP TABLE " + table.getName();
+            default:
+                return "-- Script generation not implemented for type: " + scriptType;
+        }
+    }
+    
+    private String generateCreateScript(DatabaseView table) {
+        // This would normally fetch the table definition from the database
+        return "CREATE TABLE " + table.getName() + " (\n" +
+               "    id INT PRIMARY KEY,\n" +
+               "    name VARCHAR(100),\n" +
+               "    created_date DATETIME DEFAULT GETDATE()\n" +
+               ");";
+    }
+    
+    private String generateInsertScript(DatabaseView table) {
+        return "INSERT INTO " + table.getName() + " (id, name, created_date)\n" +
+               "VALUES (1, 'Sample Data', GETDATE());";
+    }
+    
+    // Dialog methods (stubs - you would implement these)
+    
+    private void showCreateTableDialog(DatabaseView parent) {
+        System.out.println("Showing create table dialog for: " + parent.getName());
+        // Implementation
+    }
+    
+    private void showBackupDialog(DatabaseView database) {
+        System.out.println("Showing backup dialog for: " + database.getName());
+        // Implementation
+    }
+    
+    private void showRestoreDialog() {
+        System.out.println("Showing restore dialog");
+        // Implementation
+    }
+    
+    private void showPropertiesDialog(DatabaseView item) {
+        System.out.println("Showing properties dialog for: " + item.getName());
+        // Implementation
+    }
+    
+    private void openTableDesigner(DatabaseView table) {
+        System.out.println("Opening table designer for: " + table.getName());
+        // Implementation
+    }
+    
+    private void openDataEditor(DatabaseView table) {
+        System.out.println("Opening data editor for: " + table.getName());
+        // Implementation
+    }
+    
+    private void showRenameDialog(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        System.out.println("Showing rename dialog for: " + table.getName());
+        // Implementation
+    }
+    
+    private void showDeleteConfirmation(DatabaseView table, TreeItem<DatabaseView> treeItem) {
+        System.out.println("Showing delete confirmation for: " + table.getName());
+        // Implementation
+    }
+    
+    private void showExportDialog(DatabaseView table, String format) {
+        System.out.println("Showing export dialog for table: " + table.getName() + ", format: " + format);
+        // Implementation
+    }
+    
+    private void showCreateViewDialog(DatabaseView schema) {
+        System.out.println("Showing create view dialog for schema: " + schema.getName());
+        // Implementation
+    }
+    private void executeQueryAndShowInNewTab(String databaseName, String query, String tabTitle) {
+	    String fullQuery;
+	    if (usedDatabaseName.get() != null && !usedDatabaseName.get().isEmpty()) {
+	        fullQuery = "USE " + usedDatabaseName.get() + ";\n" + query;
+	    } else {
+	        fullQuery = "USE " + databaseName + ";\n" + query;
+	    }
+	    
+	    createQueryTab(tabTitle, fullQuery);
+	    Tab newTab = queryTabPane.getSelectionModel().getSelectedItem();
+	    if (newTab != null) {
+	        executeQuery(fullQuery, newTab.getId());
+	    }
 	}
 }
