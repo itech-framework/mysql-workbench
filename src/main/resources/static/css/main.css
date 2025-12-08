@@ -166,7 +166,23 @@
     -fx-font-size: 11px;
     -fx-border-color: #1e7e34;
     -fx-border-width: 1;
+    -fx-min-width: 120px;
+    -fx-max-height: 25px;
 }
+.button.execute-btn:disabled{
+	-fx-background-color: #A9D6B3 !important;
+}
+/* Custom spinner with multiple "dots" appearance - for light green background */
+.custom-dot-spinner {
+    -fx-progress-color: #007bff;
+    -fx-background-color: transparent;
+
+}
+
+.custom-dot-spinner .indicator {
+    -fx-stroke-width: 6;
+}
+
 
 .secondary-btn {
     -fx-background-color: #007bff;

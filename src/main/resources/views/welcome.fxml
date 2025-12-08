@@ -3,10 +3,11 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.image.Image?>
 
 <VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" 
       fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.WelcomeController"
-      
       spacing="20" style="-fx-background-color: #f5f7fa; -fx-padding: 30;">
     
     <!-- Header Section -->
@@ -33,6 +34,13 @@
     <VBox spacing="15">
         <HBox spacing="10" alignment="CENTER_LEFT">
             <Label text="Saved Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+            <Button onAction="#newConnectionClick" styleClass="toolbar-button">
+                <graphic>
+                    <ImageView fitWidth="14" fitHeight="14">
+                        <Image url="@/static/icons/new-icon.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
             <Region HBox.hgrow="ALWAYS"/>
             <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" visible="false"/>
             <Label fx:id="lblStatus" style="-fx-font-size: 12px; -fx-text-fill: #7f8c8d;"/>

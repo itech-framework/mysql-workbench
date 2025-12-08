@@ -61,6 +61,15 @@
 
         <ToolBar styleClass="main-toolbar" VBox.vgrow="NEVER">
             <items>
+            
+            	<Button onAction="#homePage" styleClass="toolbar-button">
+                    <graphic>
+                        <ImageView fitWidth="14" fitHeight="14">
+                            <Image url="@/static/icons/home-icon.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+            
                 <Button onAction="#newConnection" styleClass="toolbar-button">
                     <graphic>
                         <ImageView fitWidth="14" fitHeight="14">
@@ -110,7 +119,7 @@
 
         <StackPane VBox.vgrow="ALWAYS">
             <children>
-                <StackPane fx:id="contentContainer" styleClass="main-content-area"/>
+                <AnchorPane fx:id="contentContainer" styleClass="main-content-area"/>
             </children>
         </StackPane>
 

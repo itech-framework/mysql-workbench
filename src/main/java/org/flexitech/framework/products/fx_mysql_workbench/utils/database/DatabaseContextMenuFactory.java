@@ -11,14 +11,18 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TreeItem;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import lombok.Getter;
 
+@Getter
 public class DatabaseContextMenuFactory {
 
 	private final DatabaseActionHandler actionHandler;
+	private final StringProperty currentDatabaseName;
 	private final StringProperty usedDatabaseName;
 
-	public DatabaseContextMenuFactory(DatabaseActionHandler actionHandler, StringProperty usedDatabaseName) {
+	public DatabaseContextMenuFactory(DatabaseActionHandler actionHandler, StringProperty currentDatabaseName, StringProperty usedDatabaseName) {
 		this.actionHandler = actionHandler;
+		this.currentDatabaseName = currentDatabaseName;
 		this.usedDatabaseName = usedDatabaseName;
 	}
 

@@ -10,13 +10,13 @@ import io.github.itech_framework.java_fx.ui.layout.LayoutController;
 import javafx.fxml.FXML;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.layout.AnchorPane;
 
 @FxController
 public class MainLayoutController extends LayoutController {
     
     @FXML
-    private StackPane contentContainer;
+    private AnchorPane contentContainer;
     
     @FXML
     private Label globalStatusLabel;
@@ -53,8 +53,7 @@ public class MainLayoutController extends LayoutController {
     @FXML
     private void newConnection() {
         updateStatus("Creating new connection...");
-        // This would open a connection dialog
-        System.out.println("New Connection clicked");
+        EventBus.publish(CommonConstant.EVT_NEW_CONNECTION, null);
     }
     
     @FXML
@@ -205,6 +204,11 @@ public class MainLayoutController extends LayoutController {
     }
     
     @FXML
+    private void homePage() {
+    	router.back();
+    }
+    
+    @FXML
     private void executeQuery() {
         updateStatus("Executing query...");
         System.out.println("Execute Query clicked");
@@ -223,11 +227,10 @@ public class MainLayoutController extends LayoutController {
         System.out.println("Format Query clicked");
     }
     
-    // Status Update Methods
     private void updateStatus(String message) {
-        if (globalStatusLabel != null) {
-            globalStatusLabel.setText(message);
-        }
+		/*
+		 * if (globalStatusLabel != null) { globalStatusLabel.setText(message); }
+		 */
     }
     
     private void updateConnectionInfo(String info) {

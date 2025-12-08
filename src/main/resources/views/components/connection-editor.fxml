@@ -7,11 +7,6 @@
 <VBox fx:id="root" spacing="15" styleClass="connection-editor" 
       xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
       stylesheets="@/static/css/connection-editor.css">
-    
-    <padding>
-        <Insets top="20" right="25" bottom="20" left="25"/>
-    </padding>
-    
     <!-- Connection Name -->
     <VBox spacing="5">
         <Label text="Connection Name *" styleClass="field-label"/>

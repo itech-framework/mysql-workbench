@@ -53,26 +53,31 @@ public class SQLConstants {
 			+ OPERATOR_PATTERN + ")" + "|(?<STRING>" + STRING_PATTERN + ")" + "|(?<NUMBER>" + NUMBER_PATTERN + ")"
 			+ "|(?<COMMENT>" + COMMENT_PATTERN + ")", Pattern.CASE_INSENSITIVE);
 
-	// Pattern for database.table.column
-	public static final Pattern DB_TABLE_COL_PATTERN = Pattern.compile("\\b(\\w+)\\.(\\w+)(?:\\.(\\w+))?\\b",
+	public static final Pattern DB_TABLE_COL_PATTERN = Pattern.compile(
+			// Matches: database.table, database.table.column, or table.column
+			// Supports backticks for all parts
+			"(?:`([^`]+)`|([\\w]+))(?:\\.(?:`([^`]+)`|([\\w]+)))(?:\\.(?:`([^`]+)`|([\\w]+)))?",
 			Pattern.CASE_INSENSITIVE);
-	
-public static final Map<String, String> STYLE_MAPPINGS;
-    
-    static {
-        Map<String, String> map = new HashMap<>();
-        map.put("KEYWORD", "keyword");
-        map.put("FUNCTION", "function");
-        map.put("DATATYPE", "datatype");
-        map.put("JOIN", "join");
-        map.put("CONSTRAINT", "constraint");
-        map.put("CLAUSE", "clause");
-        map.put("OPERATOR", "operator");
-        map.put("STRING", "string");
-        map.put("NUMBER", "number");
-        map.put("COMMENT", "comment");
-        STYLE_MAPPINGS = Collections.unmodifiableMap(map);
-    }
 
+	// Also add a pattern for individual database/table/column detection
+	public static final Pattern IDENTIFIER_PATTERN = Pattern.compile("\\b(?:`([^`]+)`|([\\w]+))\\b",
+			Pattern.CASE_INSENSITIVE);
+
+	public static final Map<String, String> STYLE_MAPPINGS;
+
+	static {
+		Map<String, String> map = new HashMap<>();
+		map.put("KEYWORD", "keyword");
+		map.put("FUNCTION", "function");
+		map.put("DATATYPE", "datatype");
+		map.put("JOIN", "join");
+		map.put("CONSTRAINT", "constraint");
+		map.put("CLAUSE", "clause");
+		map.put("OPERATOR", "operator");
+		map.put("STRING", "string");
+		map.put("NUMBER", "number");
+		map.put("COMMENT", "comment");
+		STYLE_MAPPINGS = Collections.unmodifiableMap(map);
+	}
 
 }

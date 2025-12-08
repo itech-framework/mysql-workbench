@@ -53,7 +53,7 @@ public class MySQLServiceImpl implements MySQLService {
     private int maxConnections = DEFAULT_POOL_SIZE;
 
     @DefaultConstructor
-    private MySQLServiceImpl() {
+	public MySQLServiceImpl() {
         this.executorService = Executors.newFixedThreadPool(5);
         this.connectionMap = new HashMap<>();
         this.activeConnections = new AtomicInteger(0);

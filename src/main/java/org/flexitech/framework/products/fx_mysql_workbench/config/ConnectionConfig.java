@@ -1,6 +1,7 @@
 package org.flexitech.framework.products.fx_mysql_workbench.config;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -57,5 +58,18 @@ public class ConnectionConfig implements Serializable {
 			return String.format("%s@%s:%d", username, host, port);
 		}
 	}
+	
+	@Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ConnectionConfig that = (ConnectionConfig) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
 
 }

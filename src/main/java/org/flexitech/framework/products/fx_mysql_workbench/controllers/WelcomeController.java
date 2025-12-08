@@ -430,7 +430,6 @@ public class WelcomeController implements Routable {
 				// Show success message
 				lblStatus.setText("Connected to " + connection.getName());
 
-				// Navigate to dashboard after short delay
 				Platform.runLater(() -> {
 					try {
 						Thread.sleep(500); // Brief pause to show success
@@ -497,7 +496,7 @@ public class WelcomeController implements Routable {
     }
 
 	private void editConnection(ConnectionConfig connection) {
-		// Navigate to connection editor with the connection to edit
+		
 		router.to("connection-editor");
 	}
 
@@ -566,4 +565,8 @@ public class WelcomeController implements Routable {
 		}
 	}
 
+	@Override
+	public void onResume() {
+		lblStatus.setText("");
+	}
 }
