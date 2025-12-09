@@ -28,6 +28,9 @@ import org.flexitech.framework.products.fx_mysql_workbench.config.ConnectionConf
 import org.flexitech.framework.products.fx_mysql_workbench.models.DatabaseObject;
 import org.flexitech.framework.products.fx_mysql_workbench.models.QueryResult;
 import org.flexitech.framework.products.fx_mysql_workbench.models.TableInfo;
+import org.flexitech.framework.products.fx_mysql_workbench.ssh.SSHConfig;
+import org.flexitech.framework.products.fx_mysql_workbench.ssh.SSHTunnelFactory;
+import org.flexitech.framework.products.fx_mysql_workbench.ssh.SSHTunnelManager;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -42,7 +45,6 @@ public class MySQLServiceImpl implements MySQLService {
 	private final Logger logger = LogManager.getLogger(getClass());
 
     private static final int DEFAULT_POOL_SIZE = 10;
-//    private static final int DEFAULT_TIMEOUT = 30;
     
     private ConnectionConfig currentConfig;
     private DataSource dataSource;
@@ -51,12 +53,17 @@ public class MySQLServiceImpl implements MySQLService {
     private final Map<String, Connection> connectionMap;
     private final AtomicInteger activeConnections;
     private int maxConnections = DEFAULT_POOL_SIZE;
+    
+    // SSH Tunnel Manager
+    private SSHTunnelManager sshTunnelManager;
+    private final SSHTunnelFactory sshTunnelFactory;
 
     @DefaultConstructor
 	public MySQLServiceImpl() {
         this.executorService = Executors.newFixedThreadPool(5);
         this.connectionMap = new HashMap<>();
         this.activeConnections = new AtomicInteger(0);
+        this.sshTunnelFactory = SSHTunnelFactory.getInstance();
     }
     
     @Override
@@ -67,6 +74,28 @@ public class MySQLServiceImpl implements MySQLService {
             }
             
             this.currentConfig = config;
+            
+            // Establish SSH tunnel if needed
+            if (config.isUseSSHTunnel() && config.getSshConfig() != null) {
+                logger.info("Setting up SSH tunnel for MySQL connection");
+                
+                // Get SSH tunnel manager from factory
+                sshTunnelManager = sshTunnelFactory.getTunnelManager(config.getSshConfig());
+                
+                // Ensure SSH tunnel is connected
+                if (!sshTunnelManager.isConnected()) {
+                    if (!sshTunnelManager.connect()) {
+                        logger.error("Failed to establish SSH tunnel");
+                        return false;
+                    }
+                }
+                
+                // Update SSH config with the actual local port (in case it was auto-assigned)
+                SSHConfig sshConfig = config.getSshConfig();
+                sshConfig.setLocalPort(sshTunnelManager.getLocalPort());
+                
+                logger.info("SSH tunnel established on local port: {}", sshTunnelManager.getLocalPort());
+            }
             
             // Setup connection pool
             HikariConfig hikariConfig = new HikariConfig();
@@ -96,17 +125,42 @@ public class MySQLServiceImpl implements MySQLService {
             
             if (config.isUseSSL()) {
                 hikariConfig.addDataSourceProperty("useSSL", "true");
+                hikariConfig.addDataSourceProperty("requireSSL", "true");
+                hikariConfig.addDataSourceProperty("verifyServerCertificate", "false");
+            } else {
+                hikariConfig.addDataSourceProperty("useSSL", "false");
             }
+            
+            // Additional settings for better reliability
+            hikariConfig.addDataSourceProperty("allowPublicKeyRetrieval", "true");
+            hikariConfig.addDataSourceProperty("serverTimezone", "UTC");
+            hikariConfig.addDataSourceProperty("characterEncoding", "UTF-8");
+            hikariConfig.addDataSourceProperty("useUnicode", "true");
             
             this.dataSource = new HikariDataSource(hikariConfig);
             
             // Test connection
             try (Connection testConn = dataSource.getConnection()) {
-                return testConn.isValid(5);
+                boolean isValid = testConn.isValid(5);
+                if (isValid) {
+                    logger.info("MySQL connection established successfully");
+                    if (config.isUseSSHTunnel()) {
+                        logger.info("Connected via SSH tunnel on port {}", config.getSshConfig().getLocalPort());
+                    }
+                }
+                return isValid;
             }
             
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Failed to connect to MySQL", e);
+            
+            // Clean up SSH tunnel if connection failed
+            if (config.isUseSSHTunnel() && sshTunnelManager != null) {
+                sshTunnelManager.disconnect();
+                sshTunnelFactory.releaseTunnelManager(config.getSshConfig());
+                sshTunnelManager = null;
+            }
+            
             return false;
         }
     }
@@ -140,6 +194,12 @@ public class MySQLServiceImpl implements MySQLService {
             result.setSuccess(false);
             result.setMessage(e.getMessage());
             result.setError(e);
+            
+            // Check if SSH tunnel might be the issue
+            if (currentConfig != null && currentConfig.isUseSSHTunnel() && 
+                (sshTunnelManager == null || !sshTunnelManager.isConnected())) {
+                result.setMessage("SSH tunnel connection lost: " + e.getMessage());
+            }
         } finally {
             activeConnections.decrementAndGet();
             result.setQueryTime(System.currentTimeMillis() - startTime);
@@ -241,7 +301,7 @@ public class MySQLServiceImpl implements MySQLService {
             stmt.execute("USE `" + databaseName+ "`");
             return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to use database: {}", databaseName, e);
             return false;
         }
     }
@@ -255,7 +315,7 @@ public class MySQLServiceImpl implements MySQLService {
                 return rs.getString(1);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to get current database", e);
         }
         return null;
     }
@@ -522,7 +582,7 @@ public class MySQLServiceImpl implements MySQLService {
         try (Connection conn = dataSource.getConnection()) {
             return conn.getAutoCommit();
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to check auto-commit status", e);
             return true; // Default to auto-commit on error
         }
     }
@@ -532,7 +592,7 @@ public class MySQLServiceImpl implements MySQLService {
         try (Connection conn = dataSource.getConnection()) {
             conn.setAutoCommit(autoCommit);
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to set auto-commit", e);
         }
     }
     
@@ -558,8 +618,19 @@ public class MySQLServiceImpl implements MySQLService {
                 }
             }
             
+            // Add SSH tunnel info if applicable
+            if (currentConfig != null && currentConfig.isUseSSHTunnel() && sshTunnelManager != null) {
+                serverInfo.put("SSHTunnel", "Active");
+                serverInfo.put("SSHLocalPort", String.valueOf(sshTunnelManager.getLocalPort()));
+                Map<String, Object> sshStatus = sshTunnelManager.getStatus();
+                sshStatus.forEach((key, value) -> 
+                    serverInfo.put("SSH_" + key, String.valueOf(value)));
+            } else if (currentConfig != null && currentConfig.isUseSSHTunnel()) {
+                serverInfo.put("SSHTunnel", "Inactive");
+            }
+            
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to get server info", e);
         }
         
         return serverInfo;
@@ -585,8 +656,6 @@ public class MySQLServiceImpl implements MySQLService {
     @Override
     public void setMaxConnections(int max) {
         this.maxConnections = max;
-        // If we're already connected, we would need to reconfigure the pool
-        // For simplicity, we just store the value for future connections
         if (dataSource instanceof HikariDataSource) {
             HikariDataSource hikariDataSource = (HikariDataSource) dataSource;
             hikariDataSource.setMaximumPoolSize(max);
@@ -604,13 +673,22 @@ public class MySQLServiceImpl implements MySQLService {
                 ((HikariDataSource) dataSource).close();
             }
             
+            // Disconnect SSH tunnel if active
+            if (sshTunnelManager != null && sshTunnelManager.isConnected()) {
+                sshTunnelManager.disconnect();
+                if (currentConfig != null && currentConfig.getSshConfig() != null) {
+                    sshTunnelFactory.releaseTunnelManager(currentConfig.getSshConfig());
+                }
+                sshTunnelManager = null;
+            }
+            
             executorService.shutdown();
             connectionMap.clear();
             currentConfig = null;
             
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error during disconnection", e);
             return false;
         }
     }
@@ -618,7 +696,14 @@ public class MySQLServiceImpl implements MySQLService {
     @Override
     public boolean isConnected() {
         try {
-            return dataSource != null && dataSource.getConnection().isValid(5);
+            boolean dbConnected = dataSource != null && dataSource.getConnection().isValid(5);
+            boolean sshConnected = true; // Assume SSH is connected if not needed
+            
+            if (currentConfig != null && currentConfig.isUseSSHTunnel()) {
+                sshConnected = sshTunnelManager != null && sshTunnelManager.isConnected();
+            }
+            
+            return dbConnected && sshConnected;
         } catch (SQLException e) {
             return false;
         }
@@ -639,55 +724,126 @@ public class MySQLServiceImpl implements MySQLService {
             config.getHost(), config.getPort(), 
             config.getDatabase() != null ? config.getDatabase() : "none");
         
-        String testUrl = config.getConnectionString();
-        Properties connectionProps = new Properties();
-        connectionProps.put("user", config.getUsername());
-        connectionProps.put("password", config.getPassword());
-        
-        // Add timeout
-        connectionProps.put("connectTimeout", String.valueOf(config.getTimeout() * 1000));
-        connectionProps.put("socketTimeout", String.valueOf(config.getTimeout() * 1000));
-        
-        // SSL configuration
-        if (config.isUseSSL()) {
-            connectionProps.put("useSSL", "true");
-        } else {
-            connectionProps.put("useSSL", "false");
-        }
-        
-        // Additional properties for better connection testing
-        connectionProps.put("allowPublicKeyRetrieval", "true");
-        connectionProps.put("serverTimezone", "UTC");
-        
-        try (Connection conn = DriverManager.getConnection(testUrl, connectionProps)) {
-            boolean isValid = conn.isValid(5);
+        // Test SSH connection first if needed
+        if (config.isUseSSHTunnel() && config.getSshConfig() != null) {
+            logger.debug("Testing SSH tunnel to {}@{}:{}", 
+                config.getSshConfig().getSshUsername(), 
+                config.getSshConfig().getSshHost(), 
+                config.getSshConfig().getSshPort());
             
-            if (isValid) {
-                logger.info("Connection test successful to {}:{}", 
-                    config.getHost(), config.getPort());
+            // Test SSH connection using factory
+            if (!sshTunnelFactory.testConnection(config.getSshConfig())) {
+                throw new Exception("SSH connection test failed");
+            }
+            
+            logger.info("SSH connection test successful");
+            
+            // Create a temporary SSH tunnel for testing MySQL connection
+            SSHTunnelManager testTunnel = sshTunnelFactory.createTunnelManager(config.getSshConfig());
+            try {
+                if (!testTunnel.connect()) {
+                    throw new Exception("Failed to establish SSH tunnel for testing");
+                }
                 
-                // If a database was specified, verify we can access it
+                // Test MySQL connection through the tunnel
+                String testUrl = String.format("jdbc:mysql://127.0.0.1:%d", testTunnel.getLocalPort());
                 if (config.getDatabase() != null && !config.getDatabase().trim().isEmpty()) {
-                    try (Statement stmt = conn.createStatement();
-                         ResultSet rs = stmt.executeQuery("SELECT DATABASE()")) {
-                        if (rs.next()) {
-                            String currentDb = rs.getString(1);
-                            if (currentDb != null && currentDb.equalsIgnoreCase(config.getDatabase())) {
-                                logger.debug("Successfully connected to database: {}", config.getDatabase());
-                            } else {
-                                logger.warn("Connected but to different database. Expected: {}, Actual: {}", 
-                                    config.getDatabase(), currentDb);
+                    testUrl += "/" + config.getDatabase();
+                }
+                
+                Properties connectionProps = new Properties();
+                connectionProps.put("user", config.getUsername());
+                connectionProps.put("password", config.getPassword());
+                connectionProps.put("connectTimeout", String.valueOf(config.getTimeout() * 1000));
+                connectionProps.put("socketTimeout", String.valueOf(config.getTimeout() * 1000));
+                
+                if (config.isUseSSL()) {
+                    connectionProps.put("useSSL", "true");
+                } else {
+                    connectionProps.put("useSSL", "false");
+                }
+                
+                connectionProps.put("allowPublicKeyRetrieval", "true");
+                connectionProps.put("serverTimezone", "UTC");
+                
+                try (Connection conn = DriverManager.getConnection(testUrl, connectionProps)) {
+                    boolean isValid = conn.isValid(5);
+                    
+                    if (isValid) {
+                        logger.info("MySQL connection test successful through SSH tunnel");
+                        
+                        // If a database was specified, verify we can access it
+                        if (config.getDatabase() != null && !config.getDatabase().trim().isEmpty()) {
+                            try (Statement stmt = conn.createStatement();
+                                 ResultSet rs = stmt.executeQuery("SELECT DATABASE()")) {
+                                if (rs.next()) {
+                                    String currentDb = rs.getString(1);
+                                    if (currentDb != null && currentDb.equalsIgnoreCase(config.getDatabase())) {
+                                        logger.debug("Successfully connected to database: {}", config.getDatabase());
+                                    } else {
+                                        logger.warn("Connected but to different database. Expected: {}, Actual: {}", 
+                                            config.getDatabase(), currentDb);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    return isValid;
+                }
+                
+            } finally {
+                if (testTunnel != null) {
+                    testTunnel.disconnect();
+                }
+            }
+        } else {
+            // Regular connection test without SSH
+            String testUrl = config.getConnectionString();
+            Properties connectionProps = new Properties();
+            connectionProps.put("user", config.getUsername());
+            connectionProps.put("password", config.getPassword());
+            connectionProps.put("connectTimeout", String.valueOf(config.getTimeout() * 1000));
+            connectionProps.put("socketTimeout", String.valueOf(config.getTimeout() * 1000));
+            
+            if (config.isUseSSL()) {
+                connectionProps.put("useSSL", "true");
+            } else {
+                connectionProps.put("useSSL", "false");
+            }
+            
+            connectionProps.put("allowPublicKeyRetrieval", "true");
+            connectionProps.put("serverTimezone", "UTC");
+            
+            try (Connection conn = DriverManager.getConnection(testUrl, connectionProps)) {
+                boolean isValid = conn.isValid(5);
+                
+                if (isValid) {
+                    logger.info("Connection test successful to {}:{}", 
+                        config.getHost(), config.getPort());
+                    
+                    if (config.getDatabase() != null && !config.getDatabase().trim().isEmpty()) {
+                        try (Statement stmt = conn.createStatement();
+                             ResultSet rs = stmt.executeQuery("SELECT DATABASE()")) {
+                            if (rs.next()) {
+                                String currentDb = rs.getString(1);
+                                if (currentDb != null && currentDb.equalsIgnoreCase(config.getDatabase())) {
+                                    logger.debug("Successfully connected to database: {}", config.getDatabase());
+                                } else {
+                                    logger.warn("Connected but to different database. Expected: {}, Actual: {}", 
+                                        config.getDatabase(), currentDb);
+                                }
                             }
                         }
                     }
                 }
+                
+                return isValid;
+            } catch (SQLException e) {
+                logger.error("Connection test failed to {}:{} - {}", 
+                    config.getHost(), config.getPort(), e.getMessage());
+                throw e;
             }
-            
-            return isValid;
-        } catch (SQLException e) {
-            logger.error("Connection test failed to {}:{} - {}", 
-                config.getHost(), config.getPort(), e.getMessage());
-            throw e;
         }
     }
     
@@ -716,6 +872,18 @@ public class MySQLServiceImpl implements MySQLService {
             return ((HikariDataSource) dataSource).getHikariPoolMXBean().getIdleConnections();
         }
         return 0;
+    }
+    
+    // SSH tunnel status
+    public boolean isSshTunnelActive() {
+        return sshTunnelManager != null && sshTunnelManager.isConnected();
+    }
+    
+    public Map<String, Object> getSshTunnelStatus() {
+        if (sshTunnelManager != null) {
+            return sshTunnelManager.getStatus();
+        }
+        return new HashMap<>();
     }
     
     // Additional helper methods
@@ -902,7 +1070,7 @@ public class MySQLServiceImpl implements MySQLService {
             stmt.execute("OPTIMIZE TABLE `" + tableName + "`");
             return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to optimize table: {}", tableName, e);
             return false;
         }
     }
@@ -917,7 +1085,7 @@ public class MySQLServiceImpl implements MySQLService {
             stmt.execute("REPAIR TABLE `" + tableName + "`");
             return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to repair table: {}", tableName, e);
             return false;
         }
     }
@@ -965,7 +1133,7 @@ public class MySQLServiceImpl implements MySQLService {
             stmt.execute("KILL " + processId);
             return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to kill process: {}", processId, e);
             return false;
         }
     }
@@ -980,7 +1148,7 @@ public class MySQLServiceImpl implements MySQLService {
             stmt.execute("FLUSH PRIVILEGES");
             return true;
         } catch (SQLException e) {
-            e.printStackTrace();
+            logger.error("Failed to flush privileges", e);
             return false;
         }
     }
@@ -1016,6 +1184,10 @@ public class MySQLServiceImpl implements MySQLService {
                 executorService.shutdownNow();
                 Thread.currentThread().interrupt();
             }
+        }
+        // Shutdown SSH tunnel factory
+        if (sshTunnelFactory != null) {
+            sshTunnelFactory.shutdown();
         }
     }
 }

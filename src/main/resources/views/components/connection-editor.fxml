@@ -3,87 +3,267 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.TitledPane?>
 
-<VBox fx:id="root" spacing="15" styleClass="connection-editor" 
+<ScrollPane fx:id="root" fitToWidth="true" styleClass="main-scroll-pane"
       xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
       stylesheets="@/static/css/connection-editor.css">
-    <!-- Connection Name -->
-    <VBox spacing="5">
-        <Label text="Connection Name *" styleClass="field-label"/>
-        <TextField fx:id="nameField" promptText="My Database Connection"/>
-    </VBox>
-    
-    <!-- Host and Port -->
-    <GridPane hgap="10" vgap="10">
-        <columnConstraints>
-            <ColumnConstraints percentWidth="70"/>
-            <ColumnConstraints percentWidth="30"/>
-        </columnConstraints>
-        
-        <VBox spacing="5" GridPane.columnIndex="0">
-            <Label text="Host *" styleClass="field-label"/>
-            <TextField fx:id="hostField" promptText="localhost"/>
+    <VBox fx:id="mainWrapper" spacing="15" styleClass="connection-editor">
+        <!-- Connection Name -->
+        <VBox spacing="5">
+            <Label text="Connection Name *" styleClass="field-label"/>
+            <TextField fx:id="nameField" promptText="My Database Connection"/>
         </VBox>
         
-        <VBox spacing="5" GridPane.columnIndex="1">
-            <Label text="Port" styleClass="field-label"/>
-            <TextField fx:id="portField" promptText="3306"/>
-        </VBox>
-    </GridPane>
-    
-    <!-- Database -->
-    <VBox spacing="5">
-        <Label text="Database (Optional)" styleClass="field-label"/>
-        <TextField fx:id="databaseField" promptText="database_name"/>
-    </VBox>
-    
-    <!-- Username and Password -->
-    <GridPane hgap="10" vgap="10">
-        <columnConstraints>
-            <ColumnConstraints percentWidth="50"/>
-            <ColumnConstraints percentWidth="50"/>
-        </columnConstraints>
-        
-        <VBox spacing="5" GridPane.columnIndex="0">
-            <Label text="Username *" styleClass="field-label"/>
-            <TextField fx:id="usernameField" promptText="root"/>
+        <!-- Connection Type -->
+        <VBox spacing="5">
+            <Label text="Connection Type *" styleClass="field-label"/>
+            <HBox spacing="15">
+                <RadioButton fx:id="directRadioButton" text="Direct Connection" selected="true" 
+                             toggleGroup="$connectionTypeGroup" styleClass="radio-button"/>
+                <RadioButton fx:id="sshTunnelRadioButton" text="SSH Tunnel" 
+                             toggleGroup="$connectionTypeGroup" styleClass="radio-button"/>
+            </HBox>
         </VBox>
         
-        <VBox spacing="5" GridPane.columnIndex="1">
-            <Label text="Password" styleClass="field-label"/>
-            <PasswordField fx:id="passwordField" promptText="password"/>
-        </VBox>
-    </GridPane>
-    
-    <!-- Advanced Options -->
-    <VBox spacing="10" styleClass="advanced-section">
-        <Label text="Advanced Options" styleClass="section-label"/>
+        <!-- SSH Tunnel Configuration (Visible when SSH Tunnel is selected) -->
+        <TitledPane fx:id="sshTunnelPane" text="SSH Tunnel Configuration" collapsible="true" 
+                    animated="true" expanded="false" styleClass="ssh-titled-pane">
+            <ScrollPane fitToWidth="true" styleClass="ssh-scroll-pane">
+                <VBox spacing="10" styleClass="ssh-config-section">
+                    <!-- SSH Server -->
+                    <GridPane hgap="10" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="70"/>
+                            <ColumnConstraints percentWidth="30"/>
+                        </columnConstraints>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="0">
+                            <Label text="SSH Host *" styleClass="field-label"/>
+                            <TextField fx:id="sshHostField" promptText="ssh.example.com"/>
+                        </VBox>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="1">
+                            <Label text="SSH Port" styleClass="field-label"/>
+                            <TextField fx:id="sshPortField" promptText="22"/>
+                        </VBox>
+                    </GridPane>
+                    
+                    <!-- SSH Authentication -->
+                    <VBox spacing="10">
+                        <Label text="SSH Authentication Method" styleClass="field-label"/>
+                        <HBox spacing="15">
+                            <RadioButton fx:id="sshPasswordRadioButton" text="Password" selected="true" 
+                                         toggleGroup="$sshAuthTypeGroup" styleClass="radio-button"/>
+                            <RadioButton fx:id="sshKeyFileRadioButton" text="Key File" 
+                                         toggleGroup="$sshAuthTypeGroup" styleClass="radio-button"/>
+                        </HBox>
+                    </VBox>
+                    
+                    <!-- Password Authentication Fields -->
+                    <VBox fx:id="sshPasswordAuthBox" spacing="5">
+                        <VBox spacing="5">
+                            <Label text="SSH Username *" styleClass="field-label"/>
+                            <TextField fx:id="sshUsernameField" promptText="sshuser"/>
+                        </VBox>
+                        
+                        <VBox spacing="5">
+                            <Label text="SSH Password *" styleClass="field-label"/>
+                            <PasswordField fx:id="sshPasswordField" promptText="sshpassword"/>
+                        </VBox>
+                    </VBox>
+                    
+                    <!-- Key File Authentication Fields -->
+                    <VBox fx:id="sshKeyAuthBox" spacing="5" visible="false" managed="false">
+                        <VBox spacing="5">
+                            <Label text="SSH Username *" styleClass="field-label"/>
+                            <TextField fx:id="sshKeyUsernameField" promptText="sshuser"/>
+                        </VBox>
+                        
+                        <GridPane hgap="10" vgap="10">
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="80"/>
+                                <ColumnConstraints percentWidth="20"/>
+                            </columnConstraints>
+                            
+                            <VBox spacing="5" GridPane.columnIndex="0">
+                                <Label text="Private Key File *" styleClass="field-label"/>
+                                <TextField fx:id="sshKeyFileField" promptText="/path/to/private/key"/>
+                            </VBox>
+                            
+                            <VBox spacing="5" GridPane.columnIndex="1" alignment="CENTER_LEFT">
+                                <Label styleClass="field-label"></Label>
+                                <Button fx:id="browseKeyFileButton" text="Browse..." 
+                                        styleClass="browse-button" onAction="#handleBrowseKeyFile"/>
+                            </VBox>
+                        </GridPane>
+                        
+                        <VBox spacing="5">
+                            <Label text="Key Passphrase (Optional)" styleClass="field-label"/>
+                            <PasswordField fx:id="sshKeyPassphraseField" promptText="key passphrase"/>
+                        </VBox>
+                    </VBox>
+                    
+                    <!-- Remote MySQL Server (accessed through SSH) -->
+                    <VBox spacing="5">
+                        <Label text="Remote MySQL Server (accessed through SSH)" 
+                               styleClass="section-label"/>
+                    </VBox>
+                    
+                    <GridPane hgap="10" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="70"/>
+                            <ColumnConstraints percentWidth="30"/>
+                        </columnConstraints>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="0">
+                            <Label text="MySQL Host *" styleClass="field-label"/>
+                            <TextField fx:id="sshRemoteHostField" promptText="localhost or remote IP"/>
+                        </VBox>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="1">
+                            <Label text="MySQL Port" styleClass="field-label"/>
+                            <TextField fx:id="sshRemotePortField" promptText="3306"/>
+                        </VBox>
+                    </GridPane>
+                    
+                    <!-- Local Forwarding Port -->
+                    <VBox spacing="5">
+                        <Label text="Local Forwarding Port" styleClass="field-label"/>
+                        <TextField fx:id="sshLocalPortField" promptText="3307"/>
+                    </VBox>
+                    
+                    <!-- SSH Connection Timeout -->
+                    <VBox spacing="5">
+                        <Label text="SSH Timeout (seconds)" styleClass="field-label"/>
+                        <TextField fx:id="sshTimeoutField" promptText="30"/>
+                    </VBox>
+                    
+                    <!-- MySQL Credentials for SSH Tunnel -->
+                    <VBox spacing="5">
+                        <Label text="MySQL Database Credentials" styleClass="section-label"/>
+                    </VBox>
+                    
+                    <!-- MySQL Username and Password -->
+                    <GridPane hgap="10" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="50"/>
+                            <ColumnConstraints percentWidth="50"/>
+                        </columnConstraints>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="0">
+                            <Label text="MySQL Username *" styleClass="field-label"/>
+                            <TextField fx:id="sshMysqlUsernameField" promptText="root"/>
+                        </VBox>
+                        
+                        <VBox spacing="5" GridPane.columnIndex="1">
+                            <Label text="MySQL Password" styleClass="field-label"/>
+                            <PasswordField fx:id="sshMysqlPasswordField" promptText="password"/>
+                        </VBox>
+                    </GridPane>
+                    
+                    <!-- Database -->
+                    <VBox spacing="5">
+                        <Label text="Database (Optional)" styleClass="field-label"/>
+                        <TextField fx:id="sshMysqlDatabaseField" promptText="database_name"/>
+                    </VBox>
+                    
+                    <!-- MySQL Advanced Options for SSH Tunnel -->
+                    <VBox spacing="10" styleClass="advanced-section">
+                        <Label text="MySQL Advanced Options" styleClass="section-label"/>
+                        
+                        <HBox spacing="15">
+                            <CheckBox fx:id="sshUseSslCheckBox" text="Use SSL" styleClass="advanced-checkbox"/>
+                            <CheckBox fx:id="sshAutoReconnectCheckBox" text="Auto Reconnect" selected="true" 
+                                      styleClass="advanced-checkbox"/>
+                        </HBox>
+                        
+                        <VBox spacing="5">
+                            <Label text="MySQL Connection Timeout (seconds)" styleClass="field-label"/>
+                            <TextField fx:id="sshMysqlTimeoutField" promptText="30"/>
+                        </VBox>
+                    </VBox>
+                </VBox>
+            </ScrollPane>
+        </TitledPane>
         
-        <HBox spacing="15">
-            <CheckBox fx:id="useSslCheckBox" text="Use SSL" styleClass="advanced-checkbox"/>
-            <CheckBox fx:id="autoReconnectCheckBox" text="Auto Reconnect" selected="true" 
-                      styleClass="advanced-checkbox"/>
+        <!-- Direct Connection Configuration (Visible when Direct Connection is selected) -->
+        <TitledPane fx:id="directConnectionPane" text="Direct MySQL Connection" collapsible="true" 
+                    animated="true" expanded="true" styleClass="mysql-titled-pane">
+            <VBox spacing="10">
+                <!-- MySQL Server Host and Port -->
+                <GridPane hgap="10" vgap="10">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="70"/>
+                        <ColumnConstraints percentWidth="30"/>
+                    </columnConstraints>
+                    
+                    <VBox spacing="5" GridPane.columnIndex="0">
+                        <Label text="MySQL Host *" styleClass="field-label"/>
+                        <TextField fx:id="hostField" promptText="localhost"/>
+                    </VBox>
+                    
+                    <VBox spacing="5" GridPane.columnIndex="1">
+                        <Label text="MySQL Port" styleClass="field-label"/>
+                        <TextField fx:id="portField" promptText="3306"/>
+                    </VBox>
+                </GridPane>
+                
+                <!-- Database -->
+                <VBox spacing="5">
+                    <Label text="Database (Optional)" styleClass="field-label"/>
+                    <TextField fx:id="databaseField" promptText="database_name"/>
+                </VBox>
+                
+                <!-- MySQL Username and Password -->
+                <GridPane hgap="10" vgap="10">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50"/>
+                        <ColumnConstraints percentWidth="50"/>
+                    </columnConstraints>
+                    
+                    <VBox spacing="5" GridPane.columnIndex="0">
+                        <Label text="MySQL Username *" styleClass="field-label"/>
+                        <TextField fx:id="usernameField" promptText="root"/>
+                    </VBox>
+                    
+                    <VBox spacing="5" GridPane.columnIndex="1">
+                        <Label text="MySQL Password" styleClass="field-label"/>
+                        <PasswordField fx:id="passwordField" promptText="password"/>
+                    </VBox>
+                </GridPane>
+                
+                <!-- Advanced Options -->
+                <VBox spacing="10" styleClass="advanced-section">
+                    <Label text="MySQL Advanced Options" styleClass="section-label"/>
+                    
+                    <HBox spacing="15">
+                        <CheckBox fx:id="useSslCheckBox" text="Use SSL" styleClass="advanced-checkbox"/>
+                        <CheckBox fx:id="autoReconnectCheckBox" text="Auto Reconnect" selected="true" 
+                                  styleClass="advanced-checkbox"/>
+                    </HBox>
+                    
+                    <VBox spacing="5">
+                        <Label text="MySQL Connection Timeout (seconds)" styleClass="field-label"/>
+                        <TextField fx:id="timeoutField" promptText="30"/>
+                    </VBox>
+                </VBox>
+            </VBox>
+        </TitledPane>
+        
+        <!-- Status and Progress -->
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <ProgressIndicator fx:id="testProgress" prefWidth="20" prefHeight="20" visible="false"/>
+            <Label fx:id="statusLabel" styleClass="status-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
         </HBox>
         
-        <VBox spacing="5">
-            <Label text="Connection Timeout (seconds)" styleClass="field-label"/>
-            <TextField fx:id="timeoutField" promptText="30"/>
-        </VBox>
+        <!-- Buttons -->
+        <HBox spacing="10" alignment="CENTER_RIGHT">
+            <Button fx:id="testButton" text="Test Connection" styleClass="test-button"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="cancelButton" text="Cancel" styleClass="cancel-button"/>
+            <Button fx:id="saveButton" text="Save Connection" styleClass="save-button"/>
+        </HBox>
     </VBox>
-    
-    <!-- Status and Progress -->
-    <HBox spacing="10" alignment="CENTER_LEFT">
-        <ProgressIndicator fx:id="testProgress" prefWidth="20" prefHeight="20" visible="false"/>
-        <Label fx:id="statusLabel" styleClass="status-label"/>
-        <Region HBox.hgrow="ALWAYS"/>
-    </HBox>
-    
-    <!-- Buttons -->
-    <HBox spacing="10" alignment="CENTER_RIGHT">
-        <Button fx:id="testButton" text="Test Connection" styleClass="test-button"/>
-        <Region HBox.hgrow="ALWAYS"/>
-        <Button fx:id="cancelButton" text="Cancel" styleClass="cancel-button"/>
-        <Button fx:id="saveButton" text="Save Connection" styleClass="save-button"/>
-    </HBox>
-    
-</VBox>
+</ScrollPane>

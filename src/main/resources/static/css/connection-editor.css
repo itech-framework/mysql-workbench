@@ -1,48 +1,133 @@
-/* connection-editor.css */
+/* Add to your existing connection-editor.css file */
+
 .connection-editor {
-    -fx-background-color: white;
+    -fx-padding: 20;
+    -fx-background-color: -fx-background;
+    -fx-max-width: 700;
+}
+
+/* SSH ScrollPane styling */
+.ssh-scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 5;
+    -fx-max-height: 400; /* Maximum height for the scrollable area */
+    -fx-pref-height: 350;
+    -fx-min-height: 200;
+}
+
+.ssh-scroll-pane .viewport {
+    -fx-background-color: transparent;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical {
+    -fx-background-color: #f5f5f5;
+    -fx-background-radius: 5;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #b0bec5;
+    -fx-background-radius: 5;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #90a4ae;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical .increment-button,
+.ssh-scroll-pane .scroll-bar:vertical .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 3;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical .increment-arrow,
+.ssh-scroll-pane .scroll-bar:vertical .decrement-arrow {
+    -fx-background-color: #78909c;
+    -fx-padding: 2;
+}
+
+.ssh-scroll-pane .scroll-bar:vertical .track {
+    -fx-background-color: #eceff1;
+    -fx-background-radius: 5;
+}
+
+.ssh-scroll-pane .corner {
+    -fx-background-color: transparent;
+}
+
+/* SSH TitledPane with fixed max height */
+.ssh-titled-pane {
+    -fx-font-weight: bold;
+    -fx-text-fill: #3498db;
+    -fx-max-height: 450; /* Maximum height for the entire titled pane */
+    -fx-pref-height: 400;
+}
+
+.ssh-titled-pane .title {
+    -fx-background-color: #e3f2fd;
+    -fx-border-color: #bbdefb;
+    -fx-border-radius: 3;
+    -fx-padding: 5 10;
+}
+
+.ssh-titled-pane:expanded .title {
+    -fx-background-color: #bbdefb;
+}
+
+.ssh-config-section {
+    -fx-padding: 10;
+    -fx-spacing: 10;
+    -fx-min-height: 200;
+}
+
+.mysql-titled-pane {
+    -fx-font-weight: bold;
+    -fx-text-fill: #27ae60;
+    -fx-pref-height: 400;
+    -fx-max-height: 450;
+}
+
+.mysql-titled-pane .title {
+    -fx-background-color: #e8f5e9;
+    -fx-border-color: #c8e6c9;
+    -fx-border-radius: 3;
+    -fx-padding: 5 10;
+}
+
+.mysql-titled-pane:expanded .title {
+    -fx-background-color: #c8e6c9;
 }
 
 .field-label {
-    -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2c3e50;
+    -fx-font-size: 12px;
 }
 
 .section-label {
-    -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: #34495e;
+    -fx-font-size: 14px;
+    -fx-text-fill: #2c3e50;
     -fx-padding: 0 0 5 0;
 }
 
 .advanced-section {
+    -fx-padding: 10;
     -fx-background-color: #f8f9fa;
-    -fx-background-radius: 6;
-    -fx-padding: 15;
-    -fx-border-color: #e8e8e8;
-    -fx-border-radius: 6;
+    -fx-border-color: #dee2e6;
+    -fx-border-radius: 5;
     -fx-border-width: 1;
 }
 
-.advanced-checkbox {
-    -fx-font-size: 12px;
-    -fx-text-fill: #555;
+.radio-button {
+    -fx-font-size: 13px;
 }
 
-.status-label {
-    -fx-font-size: 12px;
-    -fx-text-fill: #7f8c8d;
-}
-
-/* Button Styles */
 .test-button {
     -fx-background-color: #3498db;
     -fx-text-fill: white;
     -fx-font-weight: bold;
-    -fx-background-radius: 4;
     -fx-padding: 8 15;
-    -fx-cursor: hand;
+    -fx-background-radius: 5;
 }
 
 .test-button:hover {
@@ -50,27 +135,69 @@
 }
 
 .save-button {
-    -fx-background-color: #2ecc71;
+    -fx-background-color: #27ae60;
     -fx-text-fill: white;
     -fx-font-weight: bold;
-    -fx-background-radius: 4;
     -fx-padding: 8 20;
-    -fx-cursor: hand;
+    -fx-background-radius: 5;
 }
 
 .save-button:hover {
-    -fx-background-color: #27ae60;
+    -fx-background-color: #219653;
 }
 
 .cancel-button {
     -fx-background-color: #95a5a6;
     -fx-text-fill: white;
     -fx-font-weight: bold;
-    -fx-background-radius: 4;
     -fx-padding: 8 20;
-    -fx-cursor: hand;
+    -fx-background-radius: 5;
 }
 
 .cancel-button:hover {
     -fx-background-color: #7f8c8d;
+}
+
+.browse-button {
+    -fx-background-color: #7f8c8d;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 5 10;
+    -fx-background-radius: 3;
+    -fx-pref-height: 35;
+}
+
+.browse-button:hover {
+    -fx-background-color: #95a5a6;
+}
+
+.status-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7f8c8d;
+}
+
+.advanced-checkbox {
+    -fx-font-size: 13px;
+}
+
+.text-field, .password-field {
+    -fx-pref-height: 35;
+    -fx-background-radius: 3;
+}
+
+.text-field:error, .password-field:error {
+    -fx-border-color: #e74c3c;
+    -fx-border-width: 2;
+}
+
+.required-field {
+    -fx-border-color: #f39c12;
+    -fx-border-width: 1;
+}
+
+/* Make sure the VBox inside SSH TitledPane doesn't expand beyond parent */
+.ssh-titled-pane .content {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-max-height: 400;
 }

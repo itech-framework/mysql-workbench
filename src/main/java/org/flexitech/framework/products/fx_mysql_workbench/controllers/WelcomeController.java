@@ -468,32 +468,27 @@ public class WelcomeController implements Routable {
 	}
 
 	private void showNewConnectionDialog() {
-        // Create new connection editor component
-        ConnectionEditor connectionEditor = FxComponentLoader.load(ConnectionEditor.class);
-        
-        // Build and show modal dialog
-        ModalDialog dialog = ModalDialog.builder()
-                .addOwner(Main.ownerStage) // You need to get the primary stage from your application
-                .customFonts("Poppins") // Optional: use custom fonts if available
-                .addContent(connectionEditor.getRoot())
-                .build();
-        
-     // Set callback for when connection is saved
-        connectionEditor.setOnSaveCallback(() -> {
-            // Refresh connections list
-            loadSavedConnections();
-            System.out.println("New connection saved!");
-            dialog.close();
-        });
-        
-        // Set callback for cancel
-        connectionEditor.setOnCancelCallback(() -> {
-            System.out.println("Connection creation cancelled");
-            dialog.close();
-        });
-        
-        dialog.show();
-    }
+	    ConnectionEditor connectionEditor = FxComponentLoader.load(ConnectionEditor.class);
+	    
+	    ModalDialog dialog = ModalDialog.builder()
+	            .addOwner(Main.ownerStage)
+	            .customFonts("Poppins")
+	            .addContent(connectionEditor.getRoot())
+	            .build();
+	    
+	    connectionEditor.setOnSaveCallback(() -> {
+	        loadSavedConnections();
+	        System.out.println("New connection saved!");
+	        dialog.close();
+	    });
+	    
+	    connectionEditor.setOnCancelCallback(() -> {
+	        System.out.println("Connection creation cancelled");
+	        dialog.close();
+	    });
+	    
+	    dialog.show();
+	}
 
 	private void editConnection(ConnectionConfig connection) {
 		
