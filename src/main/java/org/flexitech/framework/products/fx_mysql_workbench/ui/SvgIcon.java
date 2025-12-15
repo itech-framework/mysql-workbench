@@ -1,23 +1,26 @@
 package org.flexitech.framework.products.fx_mysql_workbench.ui;
 
-import javafx.application.Platform;
-import javafx.beans.property.*;
+import java.io.IOException;
+import java.io.InputStream;
+
+import io.github.itech_framework.java_fx.utils.SVGUtil;
+import javafx.animation.PauseTransition;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.geometry.Bounds;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
-import io.github.itech_framework.java_fx.utils.SVGUtil;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.Objects;
+import javafx.scene.transform.Scale;
+import javafx.util.Duration;
 
 public class SvgIcon extends StackPane {
     private final SVGPath svgPath = new SVGPath();
     private final DoubleProperty iconSize = new SimpleDoubleProperty(24);
-    /*private final ObjectProperty<Color> color = new SimpleObjectProperty<>(Color.BLACK);*/
     private final StringProperty svgFilePath = new SimpleStringProperty();
+    private Scale scaleTransform = new Scale();
 
     public SvgIcon() {
         initialize();
@@ -25,9 +28,13 @@ public class SvgIcon extends StackPane {
 
     private void initialize() {
         svgPath.getStyleClass().add("svg-icon-path");
+        
+        // Apply the scale transform to the svgPath
+        svgPath.getTransforms().add(scaleTransform);
+        
         getChildren().add(svgPath);
 
-        // Size bindings
+        // Size bindings - bind to the StackPane, not the SVG directly
         prefWidthProperty().bind(iconSize);
         prefHeightProperty().bind(iconSize);
         maxWidthProperty().bind(iconSize);
@@ -41,12 +48,17 @@ public class SvgIcon extends StackPane {
                 loadSvgFile(newVal);
             }
         });
+        
+        // Update scale when icon size changes
+        iconSize.addListener((obs, oldSize, newSize) -> {
+            if (svgPath.getContent() != null && !svgPath.getContent().isEmpty()) {
+                scaleSvg();
+            }
+        });
     }
 
-    // FXML accessible properties
     public void setIconSize(double size) {
         iconSize.set(size);
-        scaleSvg();
     }
 
     public double getIconSize() {
@@ -70,8 +82,12 @@ public class SvgIcon extends StackPane {
     }
     
     public void setColor(Color color) {
-    	svgPath.setFill(Color.TRANSPARENT);
-    	svgPath.setStroke(color);
+        svgPath.setFill(Color.TRANSPARENT);
+        svgPath.setStroke(color);
+    }
+    
+    public void setStrokeWidth(double width) {
+        svgPath.setStrokeWidth(width);
     }
 
     private void loadSvgFile(String path) {
@@ -84,21 +100,49 @@ public class SvgIcon extends StackPane {
             scaleSvg();
         } catch (Exception e) {
             System.err.println("Error loading SVG: " + path);
+            e.printStackTrace();
         }
     }
 
     private void scaleSvg() {
-        Platform.runLater(()->{
-            Bounds bounds = svgPath.getBoundsInLocal();
-            if (bounds.getWidth() == 0 || bounds.getHeight() == 0) return;
-
-            double scale = Math.min(
-                    iconSize.get() / bounds.getWidth(),
-                    iconSize.get() / bounds.getHeight()
-            );
-
-            svgPath.setScaleX(scale);
-            svgPath.setScaleY(scale);
-        });
+        Bounds bounds = svgPath.getBoundsInLocal();
+        if (bounds.getWidth() == 0 || bounds.getHeight() == 0) {
+            // Try again after a short delay if bounds are not ready
+            PauseTransition pause = new PauseTransition(Duration.millis(10));
+            pause.setOnFinished(event -> {
+                Bounds retryBounds = svgPath.getBoundsInLocal();
+                if (retryBounds.getWidth() > 0 && retryBounds.getHeight() > 0) {
+                    applyScale(retryBounds);
+                }
+            });
+            pause.play();
+            return;
+        }
+        applyScale(bounds);
+    }
+    
+    private void applyScale(Bounds bounds) {
+        double scale = Math.min(
+                iconSize.get() / bounds.getWidth(),
+                iconSize.get() / bounds.getHeight()
+        );
+        
+        // Center the scaled content
+        double centerX = bounds.getMinX() + bounds.getWidth() / 2;
+        double centerY = bounds.getMinY() + bounds.getHeight() / 2;
+        
+        scaleTransform.setPivotX(centerX);
+        scaleTransform.setPivotY(centerY);
+        scaleTransform.setX(scale);
+        scaleTransform.setY(scale);
+        
+        // Optional: Adjust stroke width for better visibility at small sizes
+        if (iconSize.get() < 16) {
+            svgPath.setStrokeWidth(1.0);
+        } else if (iconSize.get() < 24) {
+            svgPath.setStrokeWidth(1.5);
+        } else {
+            svgPath.setStrokeWidth(2.0);
+        }
     }
 }
