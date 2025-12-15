@@ -16,8 +16,13 @@ public class QueryResult {
 	private Exception error;
 	private List<String> warnings;
 
-	// Constructors, getters, setters
+	private String databaseName;
+	private String tableName;
+    private String primaryKey;
+    private List<ColumnInfo> columnInfos;
+    private List<String> primaryKeyColumns;
 
+    
 	public boolean hasData() {
 		return data != null && !data.isEmpty();
 	}

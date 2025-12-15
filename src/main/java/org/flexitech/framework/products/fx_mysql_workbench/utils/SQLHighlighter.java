@@ -44,28 +44,6 @@ public class SQLHighlighter {
 		updateDatabaseObjectPattern();
 	}
 
-	// Public methods
-	/*
-	 * public StyleSpans<Collection<String>> highlight(String text, List<Diagnostic>
-	 * diagnostics) { if (text == null || text.isEmpty()) { return
-	 * StyleSpans.singleton(Collections.emptyList(), 0); }
-	 * 
-	 * // First apply database object highlighting StyleSpans<Collection<String>>
-	 * dbObjectSpans = highlightDatabaseObjects(text);
-	 * 
-	 * // Then apply SQL syntax highlighting StyleSpans<Collection<String>>
-	 * sqlSyntaxSpans = highlightSQLSyntax(text);
-	 * 
-	 * // Merge both spans StyleSpans<Collection<String>> mergedSpans =
-	 * mergeStyleSpans(dbObjectSpans, sqlSyntaxSpans);
-	 * 
-	 * // Finally apply diagnostic highlighting if (diagnostics != null &&
-	 * !diagnostics.isEmpty()) { mergedSpans = applyDiagnosticStyles(mergedSpans,
-	 * text, diagnostics); }
-	 * 
-	 * return mergedSpans; }
-	 */
-
 	public StyleSpans<Collection<String>> highlightSemanticTokens(String text, SemanticTokens semanticTokens,
 			List<Diagnostic> diagnostics) {
 		if (text == null || text.isEmpty() || semanticTokens == null || semanticTokens.getData() == null) {
@@ -261,368 +239,177 @@ public class SQLHighlighter {
 		}
 	}
 
-	// Private helper methods
-	private StyleSpans<Collection<String>> highlightDatabaseObjects(String text) {
+	public void extractDatabaseObjectsFromText(String sqlText) {
+		// Extract potential database/table names from SQL text
+		// This is a simple heuristic that can be expanded
+		Pattern fromPattern = Pattern.compile("(?i)\\bFROM\\s+(?:`([^`]+)`|([\\w]+))(?:\\.(?:`([^`]+)`|([\\w]+)))?",
+				Pattern.CASE_INSENSITIVE);
+
+		Matcher matcher = fromPattern.matcher(sqlText);
+		while (matcher.find()) {
+			// Check if we have database.table pattern
+			if (matcher.group(1) != null || matcher.group(2) != null) {
+				String firstPart = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+				String secondPart = matcher.group(3) != null ? matcher.group(3) : matcher.group(4);
+
+				if (secondPart != null) {
+					// We have database.table
+					databaseNames.add(firstPart.toLowerCase());
+					tableNames.add(secondPart.toLowerCase());
+				} else {
+					// Just a table name
+					tableNames.add(firstPart.toLowerCase());
+				}
+			}
+		}
+
+		// Also look for JOIN clauses
+		Pattern joinPattern = Pattern.compile("(?i)\\bJOIN\\s+(?:`([^`]+)`|([\\w]+))", Pattern.CASE_INSENSITIVE);
+
+		matcher = joinPattern.matcher(sqlText);
+		while (matcher.find()) {
+			String table = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
+			if (table != null) {
+				tableNames.add(table.toLowerCase());
+			}
+		}
+
+		updateDatabaseObjectPattern();
+	}
+
+	public StyleSpans<Collection<String>> highlight(String text, List<Diagnostic> diagnostics) {
+		if (text == null || text.isEmpty()) {
+			return StyleSpans.singleton(Collections.emptyList(), 0);
+		}
+
+		// Combine SQL syntax and database object highlighting in one pass
+		return highlightCombined(text, diagnostics);
+	}
+
+	private StyleSpans<Collection<String>> highlightCombined(String text, List<Diagnostic> diagnostics) {
 		StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
-		int lastKwEnd = 0;
+		int lastPos = 0;
 
-		// Highlight complex patterns: database.table, database.table.column,
-		// table.column
-		Matcher dbTableColMatcher = SQLConstants.DB_TABLE_COL_PATTERN.matcher(text);
+		// Use a single pattern that includes all SQL syntax
+		Matcher matcher = SQLConstants.SQL_PATTERN.matcher(text);
 
-		while (dbTableColMatcher.find()) {
-			int start = dbTableColMatcher.start();
-			int end = dbTableColMatcher.end();
-			String fullMatch = text.substring(start, end);
-
-			// Add unstyled text before this match
-			spansBuilder.add(Collections.emptyList(), start - lastKwEnd);
-
-			// Extract the parts considering backticks
-			List<String> parts = new ArrayList<>();
-			List<Integer> partStarts = new ArrayList<>();
-			List<Integer> partEnds = new ArrayList<>();
-
-			// Group indices for the pattern:
-			// Group 1: backtick-quoted part 1
-			// Group 2: unquoted part 1
-			// Group 3: backtick-quoted part 2
-			// Group 4: unquoted part 2
-			// Group 5: backtick-quoted part 3
-			// Group 6: unquoted part 3
-
-			// Process first part
-			if (dbTableColMatcher.group(1) != null) {
-				parts.add(dbTableColMatcher.group(1));
-				partStarts.add(dbTableColMatcher.start(1));
-				partEnds.add(dbTableColMatcher.end(1));
-			} else if (dbTableColMatcher.group(2) != null) {
-				parts.add(dbTableColMatcher.group(2));
-				partStarts.add(dbTableColMatcher.start(2));
-				partEnds.add(dbTableColMatcher.end(2));
+		while (matcher.find()) {
+			// Add unstyled text before match
+			if (matcher.start() > lastPos) {
+				spansBuilder.add(Collections.emptyList(), matcher.start() - lastPos);
 			}
 
-			// Process second part
-			if (dbTableColMatcher.group(3) != null) {
-				parts.add(dbTableColMatcher.group(3));
-				partStarts.add(dbTableColMatcher.start(3));
-				partEnds.add(dbTableColMatcher.end(3));
-			} else if (dbTableColMatcher.group(4) != null) {
-				parts.add(dbTableColMatcher.group(4));
-				partStarts.add(dbTableColMatcher.start(4));
-				partEnds.add(dbTableColMatcher.end(4));
-			}
+			// Determine style class
+			String styleClass = determineStyleClass(matcher);
 
-			// Process third part (if exists)
-			if (dbTableColMatcher.group(5) != null) {
-				parts.add(dbTableColMatcher.group(5));
-				partStarts.add(dbTableColMatcher.start(5));
-				partEnds.add(dbTableColMatcher.end(5));
-			} else if (dbTableColMatcher.group(6) != null) {
-				parts.add(dbTableColMatcher.group(6));
-				partStarts.add(dbTableColMatcher.start(6));
-				partEnds.add(dbTableColMatcher.end(6));
-			}
-
-			// Determine styling based on context and known objects
-			if (parts.size() == 3) {
-				// database.table.column
-				for (int i = 0; i < parts.size(); i++) {
-					String styleClass = i == 0 ? "database" : i == 1 ? "table" : "column";
-					spansBuilder.add(Collections.singleton(styleClass), partEnds.get(i) - partStarts.get(i));
-
-					if (i < parts.size() - 1) {
-						// Add the dot as operator
-						int dotPos = partEnds.get(i);
-						spansBuilder.add(Collections.singleton("operator"), 1);
-					}
-				}
-			} else if (parts.size() == 2) {
-				// Could be database.table OR table.column
-				// Use known database/table names to decide
-				String firstPart = parts.get(0);
-				String secondPart = parts.get(1);
-
-				if (isKnownDatabase(firstPart) || !isKnownTable(firstPart)) {
-					// Treat as database.table if first part is a known database
-					// OR if first part is not a known table
-					spansBuilder.add(Collections.singleton("database"), partEnds.get(0) - partStarts.get(0));
-					spansBuilder.add(Collections.singleton("operator"), 1); // dot
-					spansBuilder.add(Collections.singleton("table"), partEnds.get(1) - partStarts.get(1));
-				} else {
-					// Treat as table.column
-					spansBuilder.add(Collections.singleton("table"), partEnds.get(0) - partStarts.get(0));
-					spansBuilder.add(Collections.singleton("operator"), 1); // dot
-					spansBuilder.add(Collections.singleton("column"), partEnds.get(1) - partStarts.get(1));
-				}
-			}
-
-			lastKwEnd = end;
+			// Apply style
+			spansBuilder.add(Collections.singleton(styleClass), matcher.end() - matcher.start());
+			lastPos = matcher.end();
 		}
 
-		// Now highlight individual identifiers that weren't part of complex patterns
-		// This handles cases where we have just a table name or column name alone
-		if (lastKwEnd < text.length()) {
-			String remainingText = text.substring(lastKwEnd);
-			Matcher identifierMatcher = SQLConstants.IDENTIFIER_PATTERN.matcher(remainingText);
-			int offset = lastKwEnd;
-
-			while (identifierMatcher.find()) {
-				int start = identifierMatcher.start() + offset;
-				int end = identifierMatcher.end() + offset;
-				String identifier = identifierMatcher.group(1) != null ? identifierMatcher.group(1)
-						: identifierMatcher.group(2);
-
-				// Add unstyled text before this identifier
-				spansBuilder.add(Collections.emptyList(), start - (offset));
-
-				// Determine what type of identifier this is
-				String styleClass = determineIdentifierType(identifier);
-				if (!styleClass.isEmpty()) {
-					spansBuilder.add(Collections.singleton(styleClass), end - start);
-				} else {
-					spansBuilder.add(Collections.emptyList(), end - start);
-				}
-
-				offset = end;
-			}
-
-			// Add any remaining unstyled text
-			if (offset < text.length()) {
-				spansBuilder.add(Collections.emptyList(), text.length() - offset);
-			}
+		// Add remaining text
+		if (lastPos < text.length()) {
+			spansBuilder.add(Collections.emptyList(), text.length() - lastPos);
 		}
 
-		return spansBuilder.create();
+		StyleSpans<Collection<String>> spans = spansBuilder.create();
+
+		// Apply diagnostic highlighting on top
+		if (diagnostics != null && !diagnostics.isEmpty()) {
+			spans = applyDiagnosticStyles(spans, text, diagnostics);
+		}
+
+		return spans;
 	}
 
-	private boolean isKnownDatabase(String name) {
-		return databaseNames.contains(name.toLowerCase())
-				|| databaseNames.stream().anyMatch(db -> db.equalsIgnoreCase(name));
-	}
-
-	private boolean isKnownTable(String name) {
-		return tableNames.contains(name.toLowerCase())
-				|| tableNames.stream().anyMatch(tbl -> tbl.equalsIgnoreCase(name));
-	}
-
-	private String determineIdentifierType(String identifier) {
-		if (identifier == null || identifier.isEmpty())
-			return "";
-
-		String lowerId = identifier.toLowerCase();
-
-		if (databaseNames.contains(lowerId) || databaseNames.stream().anyMatch(db -> db.equalsIgnoreCase(identifier))) {
-			return "database";
-		}
-
-		if (tableNames.contains(lowerId) || tableNames.stream().anyMatch(tbl -> tbl.equalsIgnoreCase(identifier))) {
-			return "table";
-		}
-
-		if (columnNames.contains(lowerId) || columnNames.stream().anyMatch(col -> col.equalsIgnoreCase(identifier))) {
-			return "column";
+	private String determineStyleClass(Matcher matcher) {
+		if (matcher.group("KEYWORD") != null) {
+			return "keyword";
+		} else if (matcher.group("FUNCTION") != null) {
+			return "function";
+		} else if (matcher.group("DATATYPE") != null) {
+			return "datatype";
+		} else if (matcher.group("JOIN") != null) {
+			return "join";
+		} else if (matcher.group("CONSTRAINT") != null) {
+			return "constraint";
+		} else if (matcher.group("CLAUSE") != null) {
+			return "clause";
+		} else if (matcher.group("OPERATOR") != null) {
+			return "operator";
+		} else if (matcher.group("STRING") != null) {
+			return "string";
+		} else if (matcher.group("NUMBER") != null) {
+			return "number";
+		} else if (matcher.group("COMMENT") != null) {
+			return "comment";
+		} else if (matcher.group("IDENTIFIER") != null) {
+			// Try to identify if it's a database/table/column
+			String identifier = matcher.group("IDENTIFIER");
+			return identifyDatabaseObject(identifier);
 		}
 
 		return "";
 	}
-	
-	public void extractDatabaseObjectsFromText(String sqlText) {
-	    // Extract potential database/table names from SQL text
-	    // This is a simple heuristic that can be expanded
-	    Pattern fromPattern = Pattern.compile(
-	        "(?i)\\bFROM\\s+(?:`([^`]+)`|([\\w]+))(?:\\.(?:`([^`]+)`|([\\w]+)))?",
-	        Pattern.CASE_INSENSITIVE
-	    );
-	    
-	    Matcher matcher = fromPattern.matcher(sqlText);
-	    while (matcher.find()) {
-	        // Check if we have database.table pattern
-	        if (matcher.group(1) != null || matcher.group(2) != null) {
-	            String firstPart = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
-	            String secondPart = matcher.group(3) != null ? matcher.group(3) : matcher.group(4);
-	            
-	            if (secondPart != null) {
-	                // We have database.table
-	                databaseNames.add(firstPart.toLowerCase());
-	                tableNames.add(secondPart.toLowerCase());
-	            } else {
-	                // Just a table name
-	                tableNames.add(firstPart.toLowerCase());
-	            }
-	        }
-	    }
-	    
-	    // Also look for JOIN clauses
-	    Pattern joinPattern = Pattern.compile(
-	        "(?i)\\bJOIN\\s+(?:`([^`]+)`|([\\w]+))",
-	        Pattern.CASE_INSENSITIVE
-	    );
-	    
-	    matcher = joinPattern.matcher(sqlText);
-	    while (matcher.find()) {
-	        String table = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
-	        if (table != null) {
-	            tableNames.add(table.toLowerCase());
-	        }
-	    }
-	    
-	    updateDatabaseObjectPattern();
-	}
-	
-	public StyleSpans<Collection<String>> highlight(String text, List<Diagnostic> diagnostics) {
-	    if (text == null || text.isEmpty()) {
-	        return StyleSpans.singleton(Collections.emptyList(), 0);
-	    }
-	    
-	    // Extract database/table names from the SQL text itself
-	    extractDatabaseObjectsFromText(text);
-	    
-	    // First apply database object highlighting
-	    StyleSpans<Collection<String>> dbObjectSpans = highlightDatabaseObjects(text);
-	    
-	    // Then apply SQL syntax highlighting
-	    StyleSpans<Collection<String>> sqlSyntaxSpans = highlightSQLSyntax(text);
-	    
-	    // Merge both spans
-	    StyleSpans<Collection<String>> mergedSpans = mergeStyleSpans(dbObjectSpans, sqlSyntaxSpans);
-	    
-	    // Finally apply diagnostic highlighting
-	    if (diagnostics != null && !diagnostics.isEmpty()) {
-	        mergedSpans = applyDiagnosticStyles(mergedSpans, text, diagnostics);
-	    }
-	    
-	    return mergedSpans;
-	}
 
-	private StyleSpans<Collection<String>> highlightSQLSyntax(String text) {
-		Matcher matcher = SQLConstants.SQL_PATTERN.matcher(text);
-		int lastKwEnd = 0;
-		StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
+	private String identifyDatabaseObject(String identifier) {
+		if (identifier == null)
+			return "";
 
-		while (matcher.find()) {
-			String styleClass = null;
+		// Remove backticks if present
+		String cleanId = identifier.replace("`", "");
 
-			if (matcher.group("KEYWORD") != null) {
-				styleClass = "keyword";
-			} else if (matcher.group("FUNCTION") != null) {
-				styleClass = "function";
-			} else if (matcher.group("DATATYPE") != null) {
-				styleClass = "datatype";
-			} else if (matcher.group("JOIN") != null) {
-				styleClass = "join";
-			} else if (matcher.group("CONSTRAINT") != null) {
-				styleClass = "constraint";
-			} else if (matcher.group("CLAUSE") != null) {
-				styleClass = "clause";
-			} else if (matcher.group("OPERATOR") != null) {
-				styleClass = "operator";
-			} else if (matcher.group("STRING") != null) {
-				styleClass = "string";
-			} else if (matcher.group("NUMBER") != null) {
-				styleClass = "number";
-			} else if (matcher.group("COMMENT") != null) {
-				styleClass = "comment";
-			}
-
-			if (styleClass != null) {
-				// Add unstyled text before this match
-				spansBuilder.add(Collections.emptyList(), matcher.start() - lastKwEnd);
-				// Add styled text
-				spansBuilder.add(Collections.singleton(styleClass), matcher.end() - matcher.start());
-				lastKwEnd = matcher.end();
-			}
+		// Check against known database objects
+		if (databaseNames.contains(cleanId.toLowerCase())
+				|| databaseNames.stream().anyMatch(db -> db.equalsIgnoreCase(cleanId))) {
+			return "database";
+		} else if (tableNames.contains(cleanId.toLowerCase())
+				|| tableNames.stream().anyMatch(tbl -> tbl.equalsIgnoreCase(cleanId))) {
+			return "table";
+		} else if (columnNames.contains(cleanId.toLowerCase())
+				|| columnNames.stream().anyMatch(col -> col.equalsIgnoreCase(cleanId))) {
+			return "column";
 		}
 
-		// Add remaining unstyled text
-		spansBuilder.add(Collections.emptyList(), text.length() - lastKwEnd);
-		return spansBuilder.create();
+		// Default to just identifier styling
+		return "identifier";
 	}
 
-	private StyleSpans<Collection<String>> mergeStyleSpans(StyleSpans<Collection<String>> spans1,
-			StyleSpans<Collection<String>> spans2) {
+	// Update pattern update to be immediate (remove cache delay)
+	private void updateDatabaseObjectPattern() {
+		// Update immediately without delay
+		lastPatternUpdate = System.currentTimeMillis();
 
-		if (spans1.length() == 0)
-			return spans2;
-		if (spans2.length() == 0)
-			return spans1;
+		// Build patterns for known objects
+		List<String> patterns = new ArrayList<>();
 
-		// Ensure both spans cover the same text length
-		int totalLength = Math.max(spans1.length(), spans2.length());
-
-		StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
-
-		// Track current position and style accumulators
-		int pos1 = 0, pos2 = 0;
-		int index1 = 0, index2 = 0;
-
-		while (pos1 < totalLength || pos2 < totalLength) {
-			// Get current spans if available
-			StyleSpan<Collection<String>> span1 = null;
-			StyleSpan<Collection<String>> span2 = null;
-
-			if (index1 < spans1.getSpanCount()) {
-				span1 = spans1.getStyleSpan(index1);
-			}
-			if (index2 < spans2.getSpanCount()) {
-				span2 = spans2.getStyleSpan(index2);
-			}
-
-			// Determine how much we can add in this iteration
-			int segmentLength = Integer.MAX_VALUE;
-
-			if (span1 != null) {
-				int remaining1 = span1.getLength() - (pos1 - getSpanStartPosition(spans1, index1));
-				segmentLength = Math.min(segmentLength, remaining1);
-			}
-
-			if (span2 != null) {
-				int remaining2 = span2.getLength() - (pos2 - getSpanStartPosition(spans2, index2));
-				segmentLength = Math.min(segmentLength, remaining2);
-			}
-
-			if (segmentLength == Integer.MAX_VALUE || segmentLength <= 0) {
-				// No more content to add
-				break;
-			}
-
-			// Combine styles from both spans at this position
-			Set<String> combinedStyles = new HashSet<>();
-
-			if (span1 != null && isPositionInSpan(pos1, span1, spans1, index1)) {
-				combinedStyles.addAll(span1.getStyle());
-			}
-
-			if (span2 != null && isPositionInSpan(pos2, span2, spans2, index2)) {
-				combinedStyles.addAll(span2.getStyle());
-			}
-
-			// Add the combined style segment
-			builder.add(combinedStyles, segmentLength);
-
-			// Advance positions
-			pos1 += segmentLength;
-			pos2 += segmentLength;
-
-			// Move to next span if we've consumed the current one
-			if (span1 != null && pos1 >= getSpanStartPosition(spans1, index1) + span1.getLength()) {
-				index1++;
-			}
-
-			if (span2 != null && pos2 >= getSpanStartPosition(spans2, index2) + span2.getLength()) {
-				index2++;
-			}
-
-			// Safety check to prevent infinite loop
-			if (pos1 > totalLength && pos2 > totalLength) {
-				break;
-			}
+		if (!databaseNames.isEmpty()) {
+			patterns.add(createObjectPattern(databaseNames, "database"));
 		}
 
-		return builder.create();
+		if (!tableNames.isEmpty()) {
+			patterns.add(createObjectPattern(tableNames, "table"));
+		}
+
+		if (!columnNames.isEmpty()) {
+			patterns.add(createObjectPattern(columnNames, "column"));
+		}
+
+		if (!patterns.isEmpty()) {
+			String patternString = String.join("|", patterns);
+			databaseObjectPattern = Pattern.compile(patternString, Pattern.CASE_INSENSITIVE);
+		}
 	}
 
-	// Helper method to get the start position of a span at a given index
+	private String createObjectPattern(Set<String> names, String type) {
+		// Create pattern that matches identifiers in SQL context
+		List<String> quotedNames = quoteRegexNames(names);
+		if (quotedNames.isEmpty())
+			return "";
+
+		return "(?<=\\s|^|\\()(" + String.join("|", quotedNames) + ")(?=\\s|$|,|\\))";
+	}
+
 	private int getSpanStartPosition(StyleSpans<Collection<String>> spans, int spanIndex) {
 		if (spanIndex >= spans.getSpanCount()) {
 			return spans.length();
@@ -686,44 +473,6 @@ public class SQLHighlighter {
 		}
 
 		return combinedBuilder.create();
-	}
-
-	private void updateDatabaseObjectPattern() {
-	    long currentTime = System.currentTimeMillis();
-	    if (currentTime - lastPatternUpdate < 1000) {
-	        return;
-	    }
-	    
-	    lastPatternUpdate = currentTime;
-	    
-	    // Build patterns for known objects
-	    List<String> patterns = new ArrayList<>();
-	    
-	    if (!databaseNames.isEmpty()) {
-	        String dbPattern = "(?<![\\w.])(" + 
-	            String.join("|", quoteRegexNames(databaseNames)) + 
-	            ")(?![\\w.])";
-	        patterns.add(dbPattern);
-	    }
-	    
-	    if (!tableNames.isEmpty()) {
-	        String tablePattern = "(?<![\\w.])(" + 
-	            String.join("|", quoteRegexNames(tableNames)) + 
-	            ")(?![\\w.])";
-	        patterns.add(tablePattern);
-	    }
-	    
-	    if (!columnNames.isEmpty()) {
-	        String columnPattern = "(?<![\\w.])(" + 
-	            String.join("|", quoteRegexNames(columnNames)) + 
-	            ")(?![\\w.])";
-	        patterns.add(columnPattern);
-	    }
-	    
-	    if (!patterns.isEmpty()) {
-	        String patternString = String.join("|", patterns);
-	        databaseObjectPattern = Pattern.compile(patternString, Pattern.CASE_INSENSITIVE);
-	    }
 	}
 
 	private List<String> quoteRegexNames(Set<String> names) {

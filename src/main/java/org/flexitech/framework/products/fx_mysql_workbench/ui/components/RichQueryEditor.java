@@ -3,16 +3,14 @@ package org.flexitech.framework.products.fx_mysql_workbench.ui.components;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import org.eclipse.lsp4j.CompletionItem;
@@ -105,9 +103,6 @@ public class RichQueryEditor {
 	private String currentDatabase;
 	private boolean isDatabaseConnected = false;
 
-	// Store original and processed text for logging
-	private String lastOriginalText = "";
-	private String lastProcessedText = "";
 
 	@OnInit
 	private void onInit() {
@@ -115,7 +110,7 @@ public class RichQueryEditor {
 		initializeEditor();
 		initializeLSP();
 		initializeTooltips();
-		setupEnhancedFeatures();
+//		setupEnhancedFeatures();
 
 		System.out.println("SQL Editor initialized with enhanced error filtering");
 	}
@@ -141,54 +136,100 @@ public class RichQueryEditor {
 	}
 
 	private void initializeEditor() {
-		codeArea = new CodeArea();
-		codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
-		codeArea.setWrapText(false);
-
-		// Apply enhanced styling
-		applyEnhancedStyles();
-
-		// Wrap in scroll pane
-		scrollPane = new VirtualizedScrollPane<>(codeArea);
-		editorContainer.getChildren().add(scrollPane);
-		StackPane.setAlignment(scrollPane, Pos.CENTER);
-
-		// Text change listener with debounce for LSP updates
-		codeArea.textProperty().addListener((obs, oldVal, newVal) -> {
-			editorText.set(newVal);
-			fireTextChanged(newVal);
-
-			// Store original text
-			lastOriginalText = newVal;
-
-			// Update LSP document
-			if (lspClient != null) {
-				lspExecutor.submit(() -> {
-					lspClient.updateDocument("file:///query.sql", newVal);
-				});
-			}
-
-			// Extract symbols from SQL (our own parsing since LSP doesn't support document
-			// symbols)
-			extractAndUpdateSymbols(newVal);
-
-			// Apply syntax highlighting
-			applyEnhancedHighlighting(newVal);
-		});
-
-		// Setup context menu
-		setupContextMenu();
-
-		// Setup key handlers for completion and signature help
-		setupKeyHandlers();
-
-		// Setup mouse hover for error tooltips and LSP hover
-		setupMouseHover();
-
-		// Initialize popups
-		setupCompletionPopup();
-		setupSignaturePopup();
-	}
+        codeArea = new CodeArea();
+        codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
+        codeArea.setWrapText(false);
+        
+        // Apply enhanced styling
+        applyEnhancedStyles();
+        
+        // Wrap in scroll pane
+        scrollPane = new VirtualizedScrollPane<>(codeArea);
+        editorContainer.getChildren().add(scrollPane);
+        StackPane.setAlignment(scrollPane, Pos.CENTER);
+        
+        // SINGLE, CONTROLLED text change listener
+        AtomicLong lastTextChange = new AtomicLong(0);
+        codeArea.textProperty().addListener((obs, oldVal, newVal) -> {
+            long now = System.currentTimeMillis();
+            
+            if (now - lastTextChange.get() < 50) {
+                return;
+            }
+            lastTextChange.set(now);
+            
+            editorText.set(newVal);
+            fireTextChanged(newVal);
+            
+            // Update LSP document with delay
+            if (lspClient != null) {
+                lspExecutor.submit(() -> {
+                    try {
+                        Thread.sleep(100); // Small delay for LSP
+                        lspClient.updateDocument("file:///query.sql", newVal);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                });
+            }
+            
+            // Extract symbols from SQL
+            extractAndUpdateSymbols(newVal);
+            
+            // Apply highlighting WITHOUT subscription conflict
+            applySyntaxHighlighting(newVal);
+        });
+        
+        // Setup context menu
+        setupContextMenu();
+        
+        // Setup key handlers for completion and signature help
+        setupKeyHandlers();
+        
+        // Setup mouse hover for error tooltips and LSP hover
+        setupMouseHover();
+        
+        // Initialize popups
+        setupCompletionPopup();
+        setupSignaturePopup();
+    }
+	
+	private void applySyntaxHighlighting(String text) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        
+        Platform.runLater(() -> {
+            try {
+            	List<Diagnostic> diagnostics = filterDiagnostics(lspClient.getDiagnostics("file:///query.sql"));
+                StyleSpans<Collection<String>> spans = sqlHighlighter.highlight(text, diagnostics);
+                codeArea.setStyleSpans(0, spans);
+            } catch (Exception e) {
+                // Don't crash on highlighting errors
+                System.err.println("Highlighting error: " + e.getMessage());
+            }
+        });
+    }
+	
+	private void extractAndUpdateSymbols(String sql) {
+        if (sql == null || sql.isEmpty()) return;
+        
+        // Don't extract from SQL text - this causes wrong highlighting
+        // Instead, get actual database objects if connected
+        if (isDatabaseConnected && currentDatabase != null) {
+            updateDatabaseObjectsFromConnection();
+        }
+    }
+	
+	private void updateDatabaseObjectsFromConnection() {
+        // This should be replaced with actual database metadata fetching
+        // For now, we'll just clear and rely on LSP
+        sqlHighlighter.updateDatabaseObjects(
+            Collections.emptySet(),
+            Collections.emptySet(),
+            Collections.emptySet()
+        );
+    }
 
 	private void applyEnhancedStyles() {
 		codeArea.getStyleClass().add("sql-editor");
@@ -233,14 +274,6 @@ public class RichQueryEditor {
 		});
 		tooltipThread.setDaemon(true);
 		tooltipThread.start();
-	}
-
-	private void setupEnhancedFeatures() {
-		// Setup subscription for syntax highlighting
-		syntaxHighlightSubscription = codeArea.multiPlainChanges().successionEnds(java.time.Duration.ofMillis(100))
-				.subscribe(ignore -> {
-					applyEnhancedHighlighting(codeArea.getText());
-				});
 	}
 
 	private void setupMouseHover() {
@@ -392,125 +425,6 @@ public class RichQueryEditor {
 				e.printStackTrace();
 			}
 		});
-	}
-
-	// Method to extract symbols from SQL text (since LSP doesn't support document
-	// symbols)
-	private void extractAndUpdateSymbols(String sql) {
-		if (sql == null || sql.isEmpty())
-			return;
-
-		// Parse SQL to extract tables and columns
-		Set<String> tables = new HashSet<>();
-		Set<String> columns = new HashSet<>();
-
-		// Extract from FROM and JOIN clauses
-		Pattern fromPattern = Pattern.compile(
-				"(?i)\\bFROM\\s+(?:(?:`(.*?)`)|(?:\\b(\\w+)\\b))(?:\\s+(?:AS\\s+)?(\\w+))?",
-				Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
-
-		Pattern joinPattern = Pattern.compile(
-				"(?i)\\b(?:INNER\\s+)?JOIN\\s+(?:(?:`(.*?)`)|(?:\\b(\\w+)\\b))(?:\\s+(?:AS\\s+)?(\\w+))?",
-				Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
-
-		// Find tables in FROM
-		Matcher fromMatcher = fromPattern.matcher(sql);
-		while (fromMatcher.find()) {
-			String table = fromMatcher.group(1) != null ? fromMatcher.group(1) : fromMatcher.group(2);
-			String alias = fromMatcher.group(3);
-
-			if (table != null && !table.trim().isEmpty()) {
-				tables.add(table.trim());
-			}
-
-			if (alias != null && !alias.trim().isEmpty()) {
-				tables.add(alias.trim());
-			}
-		}
-
-		// Find tables in JOIN
-		Matcher joinMatcher = joinPattern.matcher(sql);
-		while (joinMatcher.find()) {
-			String table = joinMatcher.group(1) != null ? joinMatcher.group(1) : joinMatcher.group(2);
-			String alias = joinMatcher.group(3);
-
-			if (table != null && !table.trim().isEmpty()) {
-				tables.add(table.trim());
-			}
-
-			if (alias != null && !alias.trim().isEmpty()) {
-				tables.add(alias.trim());
-			}
-		}
-
-		// Extract columns from SELECT
-		Pattern selectPattern = Pattern.compile("(?i)SELECT\\s+(.*?)\\s+FROM",
-				Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-
-		Matcher selectMatcher = selectPattern.matcher(sql);
-		if (selectMatcher.find()) {
-			String selectClause = selectMatcher.group(1);
-			if (selectClause != null) {
-				// Split by commas
-				String[] columnParts = selectClause.split(",");
-				for (String part : columnParts) {
-					// Remove aliases (AS keyword)
-					part = part.replaceAll("(?i)\\s+AS\\s+\\w+", "");
-
-					// Extract column name (last word before any operator)
-					String[] words = part.trim().split("\\s+");
-					if (words.length > 0) {
-						String lastWord = words[words.length - 1];
-						// Check if it's a column reference (table.column or just column)
-						if (lastWord.contains(".")) {
-							String[] parts = lastWord.split("\\.");
-							if (parts.length == 2) {
-								columns.add(parts[1]);
-							}
-						} else if (!isSQLKeyword(lastWord) && !lastWord.equals("*")) {
-							columns.add(lastWord);
-						}
-					}
-				}
-			}
-		}
-
-		// Update the highlighter with extracted symbols
-		if (sqlHighlighter != null) {
-			sqlHighlighter.updateDatabaseObjects(new HashSet<>(), tables, columns);
-
-			// Update highlighting
-			applyEnhancedHighlighting(sql);
-		}
-	}
-
-	private boolean isSQLKeyword(String word) {
-		if (word == null || word.trim().isEmpty()) {
-			return false;
-		}
-
-		word = word.trim().toUpperCase();
-
-		// Common SQL keywords
-		String[] keywords = { "SELECT", "FROM", "WHERE", "INSERT", "UPDATE", "DELETE", "CREATE", "ALTER", "DROP",
-				"TABLE", "DATABASE", "INDEX", "VIEW", "TRIGGER", "PROCEDURE", "FUNCTION", "JOIN", "INNER", "LEFT",
-				"RIGHT", "OUTER", "ON", "USING", "GROUP", "BY", "ORDER", "HAVING", "LIMIT", "OFFSET", "DISTINCT", "ALL",
-				"AS", "AND", "OR", "NOT", "IN", "BETWEEN", "LIKE", "IS", "NULL", "UNION", "INTERSECT", "EXCEPT", "CASE",
-				"WHEN", "THEN", "ELSE", "END", "VALUES", "SET", "INTO", "TRUE", "FALSE", "PRIMARY", "KEY", "FOREIGN",
-				"REFERENCES", "CONSTRAINT", "UNIQUE", "CHECK", "DEFAULT", "AUTO_INCREMENT", "COMMENT", "ENGINE",
-				"CHARSET", "COLLATE", "BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT", "TRANSACTION", "GRANT", "REVOKE",
-				"PRIVILEGES", "COUNT", "SUM", "AVG", "MIN", "MAX", "CONCAT", "UPPER", "LOWER", "SUBSTRING", "DATE",
-				"NOW", "CURDATE", "CURTIME", "TIMESTAMP", "CAST", "CONVERT", "COALESCE", "IFNULL", "NULLIF", "ROUND",
-				"TRUNCATE", "CEILING", "FLOOR", "ABS", "MOD", "POWER", "SQRT", "EXP", "LOG", "LOG10", "SIN", "COS",
-				"TAN", "ASIN", "ACOS", "ATAN", "DESC", "ASC" };
-
-		for (String keyword : keywords) {
-			if (keyword.equals(word)) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	private void setupCompletionPopup() {
@@ -985,6 +899,10 @@ public class RichQueryEditor {
 
 	public ObjectProperty<Runnable> onFormatProperty() {
 		return onFormat;
+	}
+	
+	public String getSelectedText() {
+		return codeArea.getSelectedText();
 	}
 
 	// Event class

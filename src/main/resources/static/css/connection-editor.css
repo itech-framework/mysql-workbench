@@ -21,17 +21,17 @@
 }
 
 .ssh-scroll-pane .scroll-bar:vertical {
-    -fx-background-color: #f5f5f5;
+    -fx-background-color: derive(-fx-background, 10%);
     -fx-background-radius: 5;
 }
 
 .ssh-scroll-pane .scroll-bar:vertical .thumb {
-    -fx-background-color: #b0bec5;
+    -fx-background-color: derive(-fx-border-base, 40%);
     -fx-background-radius: 5;
 }
 
 .ssh-scroll-pane .scroll-bar:vertical .thumb:hover {
-    -fx-background-color: #90a4ae;
+    -fx-background-color: derive(-fx-border-base, 30%);
 }
 
 .ssh-scroll-pane .scroll-bar:vertical .increment-button,
@@ -42,12 +42,12 @@
 
 .ssh-scroll-pane .scroll-bar:vertical .increment-arrow,
 .ssh-scroll-pane .scroll-bar:vertical .decrement-arrow {
-    -fx-background-color: #78909c;
+    -fx-background-color: derive(-fx-text-color, 30%);
     -fx-padding: 2;
 }
 
 .ssh-scroll-pane .scroll-bar:vertical .track {
-    -fx-background-color: #eceff1;
+    -fx-background-color: derive(-fx-background, 20%);
     -fx-background-radius: 5;
 }
 
@@ -58,20 +58,20 @@
 /* SSH TitledPane with fixed max height */
 .ssh-titled-pane {
     -fx-font-weight: bold;
-    -fx-text-fill: #3498db;
+    -fx-text-fill: -fx-primary;
     -fx-max-height: 450; /* Maximum height for the entire titled pane */
     -fx-pref-height: 400;
 }
 
 .ssh-titled-pane .title {
-    -fx-background-color: #e3f2fd;
-    -fx-border-color: #bbdefb;
+    -fx-background-color: derive(-fx-primary, 90%);
+    -fx-border-color: derive(-fx-primary, 80%);
     -fx-border-radius: 3;
     -fx-padding: 5 10;
 }
 
 .ssh-titled-pane:expanded .title {
-    -fx-background-color: #bbdefb;
+    -fx-background-color: derive(-fx-primary, 80%);
 }
 
 .ssh-config-section {
@@ -82,85 +82,87 @@
 
 .mysql-titled-pane {
     -fx-font-weight: bold;
-    -fx-text-fill: #27ae60;
+    -fx-text-fill: -fx-secondary;
     -fx-pref-height: 400;
     -fx-max-height: 450;
 }
 
 .mysql-titled-pane .title {
-    -fx-background-color: #e8f5e9;
-    -fx-border-color: #c8e6c9;
+    -fx-background-color: derive(-fx-secondary, 90%);
+    -fx-border-color: derive(-fx-secondary, 80%);
     -fx-border-radius: 3;
     -fx-padding: 5 10;
 }
 
 .mysql-titled-pane:expanded .title {
-    -fx-background-color: #c8e6c9;
+    -fx-background-color: derive(-fx-secondary, 80%);
 }
 
 .field-label {
     -fx-font-weight: bold;
     -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-color;
 }
 
 .section-label {
     -fx-font-weight: bold;
     -fx-font-size: 14px;
-    -fx-text-fill: #2c3e50;
+    -fx-text-fill: -fx-text-color;
     -fx-padding: 0 0 5 0;
 }
 
 .advanced-section {
     -fx-padding: 10;
-    -fx-background-color: #f8f9fa;
-    -fx-border-color: #dee2e6;
+    -fx-background-color: derive(-fx-background, 5%);
+    -fx-border-color: -fx-border-base;
     -fx-border-radius: 5;
     -fx-border-width: 1;
 }
 
 .radio-button {
     -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-color;
 }
 
 .test-button {
-    -fx-background-color: #3498db;
-    -fx-text-fill: white;
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: -fx-light;
     -fx-font-weight: bold;
     -fx-padding: 8 15;
     -fx-background-radius: 5;
 }
 
 .test-button:hover {
-    -fx-background-color: #2980b9;
+    -fx-background-color: -fx-primary-dark;
 }
 
 .save-button {
-    -fx-background-color: #27ae60;
-    -fx-text-fill: white;
+    -fx-background-color: -fx-secondary;
+    -fx-text-fill: -fx-light;
     -fx-font-weight: bold;
     -fx-padding: 8 20;
     -fx-background-radius: 5;
 }
 
 .save-button:hover {
-    -fx-background-color: #219653;
+    -fx-background-color: -fx-secondary-dark;
 }
 
 .cancel-button {
-    -fx-background-color: #95a5a6;
-    -fx-text-fill: white;
+    -fx-background-color: derive(-fx-border-base, 30%);
+    -fx-text-fill: -fx-light;
     -fx-font-weight: bold;
     -fx-padding: 8 20;
     -fx-background-radius: 5;
 }
 
 .cancel-button:hover {
-    -fx-background-color: #7f8c8d;
+    -fx-background-color: derive(-fx-border-base, 20%);
 }
 
 .browse-button {
-    -fx-background-color: #7f8c8d;
-    -fx-text-fill: white;
+    -fx-background-color: derive(-fx-border-base, 30%);
+    -fx-text-fill: -fx-light;
     -fx-font-weight: bold;
     -fx-padding: 5 10;
     -fx-background-radius: 3;
@@ -168,30 +170,34 @@
 }
 
 .browse-button:hover {
-    -fx-background-color: #95a5a6;
+    -fx-background-color: derive(-fx-border-base, 20%);
 }
 
 .status-label {
     -fx-font-size: 12px;
-    -fx-text-fill: #7f8c8d;
+    -fx-text-fill: -fx-disabled;
 }
 
 .advanced-checkbox {
     -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-color;
 }
 
 .text-field, .password-field {
     -fx-pref-height: 35;
     -fx-background-radius: 3;
+    -fx-background-color: -fx-base;
+    -fx-border-color: derive(-fx-border-base, 20%);
+    -fx-text-fill: -fx-text-color;
 }
 
 .text-field:error, .password-field:error {
-    -fx-border-color: #e74c3c;
+    -fx-border-color: -fx-danger;
     -fx-border-width: 2;
 }
 
 .required-field {
-    -fx-border-color: #f39c12;
+    -fx-border-color: -fx-warning;
     -fx-border-width: 1;
 }
 
@@ -200,4 +206,36 @@
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-max-height: 400;
+}
+
+/* Additional styling for better dark mode compatibility */
+.root.dark-mode .ssh-titled-pane .title {
+    -fx-text-fill: -fx-primary;
+    -fx-background-color: derive(-fx-primary, -70%);
+    -fx-border-color: derive(-fx-primary, -60%);
+}
+
+.root.dark-mode .ssh-titled-pane:expanded .title {
+    -fx-background-color: derive(-fx-primary, -60%);
+}
+
+.root.dark-mode .mysql-titled-pane .title {
+    -fx-text-fill: -fx-secondary;
+    -fx-background-color: derive(-fx-secondary, -70%);
+    -fx-border-color: derive(-fx-secondary, -60%);
+}
+
+.root.dark-mode .mysql-titled-pane:expanded .title {
+    -fx-background-color: derive(-fx-secondary, -60%);
+}
+
+.root.dark-mode .advanced-section {
+    -fx-background-color: derive(-fx-background, 10%);
+    -fx-border-color: -fx-border-base;
+}
+
+.root.dark-mode .text-field, 
+.root.dark-mode .password-field {
+    -fx-background-color: derive(-fx-base, 10%);
+    -fx-border-color: -fx-border-base;
 }

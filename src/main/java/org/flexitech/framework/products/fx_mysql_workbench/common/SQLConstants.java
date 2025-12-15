@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public class SQLConstants {
+	public static final String IDENTIFIER_REGEX = "(?:`[^`]*`|[a-zA-Z_][a-zA-Z0-9_]*)";
+
 	public static final String[] SQL_KEYWORDS = { "SELECT", "FROM", "WHERE", "INSERT", "UPDATE", "DELETE", "CREATE",
 			"ALTER", "DROP", "TABLE", "DATABASE", "INDEX", "VIEW", "TRIGGER", "PROCEDURE", "FUNCTION", "JOIN", "INNER",
 			"LEFT", "RIGHT", "OUTER", "ON", "USING", "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "OFFSET", "DISTINCT",

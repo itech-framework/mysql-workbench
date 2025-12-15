@@ -1,7 +1,7 @@
 /* rich-query-editor.css */
 .rich-query-editor {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #bdc3c7;
+    -fx-background-color: -fx-base;
+    -fx-border-color: -fx-border-base;
     -fx-border-width: 1;
     -fx-border-radius: 3;
 }
@@ -11,20 +11,20 @@
 }
 
 .editor-split-pane > .split-pane-divider {
-    -fx-background-color: #dee2e6;
+    -fx-background-color: derive(-fx-border-base, 10%);
     -fx-padding: 0 2 0 0;
 }
 
 /* Snippet Panel */
 .snippet-panel {
-    -fx-background-color: #f8f9fa;
-    -fx-border-color: #dee2e6;
+    -fx-background-color: derive(-fx-background, 5%);
+    -fx-border-color: -fx-border-base;
     -fx-border-width: 0 1 0 0;
 }
 
 .snippet-header {
     -fx-padding: 0 0 10 0;
-    -fx-border-color: #dee2e6;
+    -fx-border-color: -fx-border-base;
     -fx-border-width: 0 0 1 0;
 }
 
@@ -32,7 +32,7 @@
     -fx-font-family: "Segoe UI", Arial, sans-serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: #2c3e50;
+    -fx-text-fill: -fx-text-color;
 }
 
 .toggle-snippet-button {
@@ -40,40 +40,49 @@
     -fx-padding: 0 4;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-text-fill: #6c757d;
+    -fx-text-fill: -fx-text-color;
     -fx-cursor: hand;
+    -fx-opacity: 0.7;
 }
 
 .toggle-snippet-button:hover {
-    -fx-text-fill: #495057;
-    -fx-background-color: #e9ecef;
+    -fx-text-fill: -fx-text-color;
+    -fx-background-color: derive(-fx-background, 10%);
     -fx-border-radius: 2;
+    -fx-opacity: 1;
 }
 
 .snippet-search {
     -fx-font-size: 12px;
     -fx-padding: 6 8;
-    -fx-background-color: #ffffff;
-    -fx-border-color: #ced4da;
+    -fx-background-color: -fx-base;
+    -fx-border-color: derive(-fx-border-base, 20%);
     -fx-border-width: 1;
     -fx-border-radius: 2;
+    -fx-text-fill: -fx-text-color;
 }
 
 .snippet-search:focused {
-    -fx-border-color: #3498db;
+    -fx-border-color: -fx-primary;
 }
 
 .category-combo {
     -fx-font-size: 12px;
     -fx-padding: 4 8;
-    -fx-background-color: #ffffff;
-    -fx-border-color: #ced4da;
+    -fx-background-color: -fx-base;
+    -fx-border-color: derive(-fx-border-base, 20%);
     -fx-border-width: 1;
     -fx-border-radius: 2;
+    -fx-text-fill: -fx-text-color;
 }
 
 .category-combo .list-cell {
     -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-color;
+}
+
+.category-combo .list-view {
+    -fx-background-color: -fx-base;
 }
 
 .snippet-list-view {
@@ -85,18 +94,20 @@
 .snippet-list-view .list-cell {
     -fx-background-color: transparent;
     -fx-padding: 8 6;
-    -fx-border-color: #f0f0f0;
+    -fx-border-color: derive(-fx-border-base, 10%);
     -fx-border-width: 0 0 1 0;
+    -fx-text-fill: -fx-text-color;
 }
 
 .snippet-list-view .list-cell:hover {
-    -fx-background-color: #e8f4fd;
+    -fx-background-color: derive(-fx-primary, 90%);
     -fx-cursor: hand;
 }
 
 .snippet-list-view .list-cell:selected {
-    -fx-background-color: #d4edff;
-    -fx-border-color: #3498db;
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: -fx-light;
+    -fx-border-color: -fx-primary-dark;
 }
 
 .snippet-list-view .scroll-bar:vertical {
@@ -104,7 +115,7 @@
 }
 
 .snippet-list-view .scroll-bar:vertical .thumb {
-    -fx-background-color: #bdc3c7;
+    -fx-background-color: derive(-fx-border-base, 30%);
     -fx-background-radius: 4;
 }
 
@@ -119,21 +130,21 @@
 .icon-button {
     -fx-font-size: 14px;
     -fx-padding: 2 6;
-    -fx-background-color: transparent;
-    -fx-border-color: #adb5bd;
+    -fx-background-color: -fx-base;
+    -fx-border-color: derive(-fx-border-base, 30%);
     -fx-border-width: 1;
     -fx-border-radius: 2;
-    -fx-text-fill: #495057;
+    -fx-text-fill: -fx-text-color;
     -fx-cursor: hand;
 }
 
 .icon-button:hover {
-    -fx-background-color: #e9ecef;
-    -fx-border-color: #6c757d;
+    -fx-background-color: derive(-fx-background, 10%);
+    -fx-border-color: derive(-fx-border-base, 40%);
 }
 
 .icon-button:pressed {
-    -fx-background-color: #dee2e6;
+    -fx-background-color: derive(-fx-background, 20%);
 }
 
 /* Query Editor */
@@ -146,16 +157,16 @@
 }
 
 .query-editor .content {
-    -fx-background-color: #fafafa;
-    -fx-border-color: #e0e0e0;
+    -fx-background-color: derive(-fx-background, 2%);
+    -fx-border-color: derive(-fx-border-base, 10%);
     -fx-border-width: 1;
     -fx-border-radius: 2;
     -fx-padding: 5;
 }
 
 .query-editor:focused .content {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #3498db;
+    -fx-background-color: -fx-base;
+    -fx-border-color: -fx-primary;
 }
 
 .query-editor .scroll-bar:vertical {
@@ -163,7 +174,7 @@
 }
 
 .query-editor .scroll-bar:vertical .thumb {
-    -fx-background-color: #bdc3c7;
+    -fx-background-color: derive(-fx-border-base, 30%);
     -fx-background-radius: 4;
 }
 
@@ -171,371 +182,271 @@
     -fx-background-color: transparent;
 }
 
-/* Dark Mode Support */
-.root.dark-mode .rich-query-editor {
-    -fx-background-color: #2d3748;
-    -fx-border-color: #4a5568;
-}
-
-.root.dark-mode .editor-split-pane > .split-pane-divider {
-    -fx-background-color: #4a5568;
-}
-
-.root.dark-mode .snippet-panel {
-    -fx-background-color: #2d3748;
-    -fx-border-color: #4a5568;
-}
-
-.root.dark-mode .snippet-header {
-    -fx-border-color: #4a5568;
-}
-
-.root.dark-mode .snippet-title {
-    -fx-text-fill: #e2e8f0;
-}
-
-.root.dark-mode .toggle-snippet-button {
-    -fx-text-fill: #a0aec0;
-}
-
-.root.dark-mode .toggle-snippet-button:hover {
-    -fx-text-fill: #e2e8f0;
-    -fx-background-color: #4a5568;
-}
-
-.root.dark-mode .snippet-search {
-    -fx-background-color: #4a5568;
-    -fx-text-fill: #e2e8f0;
-    -fx-border-color: #718096;
-}
-
-.root.dark-mode .snippet-search:focused {
-    -fx-border-color: #4299e1;
-}
-
-.root.dark-mode .category-combo {
-    -fx-background-color: #4a5568;
-    -fx-text-fill: #e2e8f0;
-    -fx-border-color: #718096;
-}
-
-.root.dark-mode .category-combo .list-cell {
-    -fx-text-fill: #e2e8f0;
-}
-
-.root.dark-mode .category-combo .list-view {
-    -fx-background-color: #2d3748;
-}
-
-.root.dark-mode .snippet-list-view .list-cell {
-    -fx-border-color: #4a5568;
-}
-
-.root.dark-mode .snippet-list-view .list-cell:hover {
-    -fx-background-color: #4a5568;
-}
-
-.root.dark-mode .snippet-list-view .list-cell:selected {
-    -fx-background-color: #2b6cb0;
-    -fx-border-color: #4299e1;
-}
-
-.root.dark-mode .icon-button {
-    -fx-background-color: #4a5568;
-    -fx-border-color: #718096;
-    -fx-text-fill: #e2e8f0;
-}
-
-.root.dark-mode .icon-button:hover {
-    -fx-background-color: #718096;
-    -fx-border-color: #a0aec0;
-}
-
-.root.dark-mode .icon-button:pressed {
-    -fx-background-color: #2d3748;
-}
-
-.root.dark-mode .query-editor {
-    -fx-text-fill: #e2e8f0;
-}
-
-.root.dark-mode .query-editor .content {
-    -fx-background-color: #1a202c;
-    -fx-border-color: #4a5568;
-}
-
-.root.dark-mode .query-editor:focused .content {
-    -fx-background-color: #2d3748;
-    -fx-border-color: #4299e1;
-}
-
-.root.dark-mode .query-editor .scroll-bar:vertical .thumb {
-    -fx-background-color: #4a5568;
-}
+/* SQL Editor Specific Styles */
 .sql-editor {
-	-fx-font-family: 'Monaco', 'Consolas', 'Fira Code', monospace;
-	-fx-font-size: 13px;
-	-fx-background-color: white;
+    -fx-font-family: 'Monaco', 'Consolas', 'Fira Code', monospace;
+    -fx-font-size: 13px;
+    -fx-background-color: -fx-base;
 }
 
-/* Text colors */
+/* Text colors - For light mode */
 .sql-editor .text {
-	-fx-fill: #24292e;
+    -fx-fill: -fx-text-color;
 }
 
 /* Keywords - red/bold */
 .sql-editor .keyword {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
 }
 
 /* Functions - purple/bold */
 .sql-editor .function {
-	-fx-fill: #6f42c1;
-	-fx-font-weight: bold;
+    -fx-fill: derive(-fx-primary, -20%);
+    -fx-font-weight: bold;
 }
 
 /* Tables - green/bold */
 .sql-editor .table {
-	-fx-fill: #22863a;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-success;
+    -fx-font-weight: bold;
 }
 
 /* Columns - dark purple */
 .sql-editor .column {
-	-fx-fill: #6f42c1;
+    -fx-fill: derive(-fx-primary, -10%);
 }
 
 /* Databases - blue/italic */
 .sql-editor .database {
-	-fx-fill: #005cc5;
-	-fx-font-style: italic;
+    -fx-fill: -fx-primary;
+    -fx-font-style: italic;
 }
 
 /* Variables - orange */
 .sql-editor .variable {
-	-fx-fill: #e36209;
+    -fx-fill: -fx-warning;
 }
 
 /* Parameters - red */
 .sql-editor .parameter {
-	-fx-fill: #d73a49;
+    -fx-fill: -fx-danger;
 }
 
 /* Operators - red/bold */
 .sql-editor .operator {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger;
+    -fx-font-weight: bold;
 }
 
 /* Data types - blue/bold */
 .sql-editor .datatype {
-	-fx-fill: #005cc5;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-primary;
+    -fx-font-weight: bold;
 }
 
 /* Aliases - teal/italic */
 .sql-editor .alias {
-	-fx-fill: #22863a;
-	-fx-font-style: italic;
+    -fx-fill: -fx-success;
+    -fx-font-style: italic;
 }
 
 /* Strings - dark blue */
 .sql-editor .string {
-	-fx-fill: #032f62;
+    -fx-fill: -fx-primary-dark;
 }
 
 /* Numbers - blue */
 .sql-editor .number {
-	-fx-fill: #005cc5;
+    -fx-fill: -fx-primary;
 }
 
 /* Comments - gray/italic */
 .sql-editor .comment {
-	-fx-fill: #6a737d;
-	-fx-font-style: italic;
+    -fx-fill: -fx-disabled;
+    -fx-font-style: italic;
 }
 
 /* Constraints - purple/italic */
 .sql-editor .constraint {
-	-fx-fill: #6f42c1;
-	-fx-font-style: italic;
+    -fx-fill: derive(-fx-primary, -10%);
+    -fx-font-style: italic;
 }
 
 /* Joins - dark red/bold */
 .sql-editor .join {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
 }
 
 /* Clauses - dark orange/bold */
 .sql-editor .clause {
-	-fx-fill: #e36209;
-	-fx-font-weight: bold;
+    -fx-fill: derive(-fx-warning, -20%);
+    -fx-font-weight: bold;
 }
 
 /* === ADDITIONAL CLASSES REQUIRED FOR YOUR SQLHighlighter === */
 
 /* Namespace (for semantic tokens) - same as database */
 .sql-editor .namespace {
-	-fx-fill: #005cc5;
-	-fx-font-style: italic;
+    -fx-fill: -fx-primary;
+    -fx-font-style: italic;
 }
 
 /* Enum (for semantic tokens) - purple/italic */
 .sql-editor .enum {
-	-fx-fill: #6f42c1;
-	-fx-font-style: italic;
+    -fx-fill: derive(-fx-primary, -10%);
+    -fx-font-style: italic;
 }
 
 /* Interface (for semantic tokens) - blue/bold */
 .sql-editor .interface {
-	-fx-fill: #005cc5;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-primary;
+    -fx-font-weight: bold;
 }
 
 /* Struct (for semantic tokens) - same as datatype */
 .sql-editor .struct {
-	-fx-fill: #005cc5;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-primary;
+    -fx-font-weight: bold;
 }
 
 /* Type parameter (for semantic tokens) - same as datatype */
 .sql-editor .typeParameter {
-	-fx-fill: #005cc5;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-primary;
+    -fx-font-weight: bold;
 }
 
 /* Event (for semantic tokens) - same as keyword */
 .sql-editor .event {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
 }
 
 /* Macro (for semantic tokens) - same as keyword */
 .sql-editor .macro {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
 }
 
 /* Modifier (for semantic tokens) - same as keyword */
 .sql-editor .modifier {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
 }
 
 /* Regexp (for semantic tokens) - same as string */
 .sql-editor .regexp {
-	-fx-fill: #032f62;
+    -fx-fill: -fx-primary-dark;
 }
 
 /* Decorator (for semantic tokens) - same as alias */
 .sql-editor .decorator {
-	-fx-fill: #22863a;
-	-fx-font-style: italic;
+    -fx-fill: -fx-success;
+    -fx-font-style: italic;
 }
 
 /* Enum member (for semantic tokens) - same as enum */
 .sql-editor .enumMember {
-	-fx-fill: #6f42c1;
-	-fx-font-style: italic;
+    -fx-fill: derive(-fx-primary, -10%);
+    -fx-font-style: italic;
 }
 
 /* Method (for semantic tokens) - same as function */
 .sql-editor .method {
-	-fx-fill: #6f42c1;
-	-fx-font-weight: bold;
+    -fx-fill: derive(-fx-primary, -20%);
+    -fx-font-weight: bold;
 }
 
 /* Property (for semantic tokens) - same as column */
 .sql-editor .property {
-	-fx-fill: #6f42c1;
+    -fx-fill: derive(-fx-primary, -10%);
 }
 
 /* === DIAGNOSTIC STYLES === */
 
 /* Error highlighting */
 .sql-editor .error {
-	-rtfx-background-color: #ffebee;
-	-fx-underline: true;
-	-fx-underline-color: red;
+    -rtfx-background-color: derive(-fx-danger, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-danger;
 }
 
 /* Warning highlighting */
 .sql-editor .warning {
-	-rtfx-background-color: #fff3e0;
-	-fx-underline: true;
-	-fx-underline-color: orange;
+    -rtfx-background-color: derive(-fx-warning, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-warning;
 }
 
 /* Info highlighting */
 .sql-editor .info {
-	-rtfx-background-color: #e3f2fd;
+    -rtfx-background-color: derive(-fx-info, 90%);
 }
 
 /* Line numbers */
 .lineno {
-	-fx-background-color: #f6f8fa;
-	-fx-text-fill: #6a737d;
-	-fx-font-size: 12px;
-	-fx-padding: 0 10 0 5;
+    -fx-background-color: derive(-fx-background, 10%);
+    -fx-text-fill: -fx-disabled;
+    -fx-font-size: 12px;
+    -fx-padding: 0 10 0 5;
 }
 
 /* === COMBINED STYLES (for when multiple classes apply) === */
 
 /* When both error and another style apply */
 .sql-editor .error.keyword {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #ffebee;
-	-fx-underline: true;
-	-fx-underline-color: red;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-danger, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-danger;
 }
 
 .sql-editor .error.function {
-	-fx-fill: #6f42c1;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #ffebee;
-	-fx-underline: true;
-	-fx-underline-color: red;
+    -fx-fill: derive(-fx-primary, -20%);
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-danger, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-danger;
 }
 
 .sql-editor .error.table {
-	-fx-fill: #22863a;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #ffebee;
-	-fx-underline: true;
-	-fx-underline-color: red;
+    -fx-fill: -fx-success;
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-danger, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-danger;
 }
 
 /* When both warning and another style apply */
 .sql-editor .warning.keyword {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #fff3e0;
-	-fx-underline: true;
-	-fx-underline-color: orange;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-warning, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-warning;
 }
 
 .sql-editor .warning.function {
-	-fx-fill: #6f42c1;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #fff3e0;
-	-fx-underline: true;
-	-fx-underline-color: orange;
+    -fx-fill: derive(-fx-primary, -20%);
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-warning, 90%);
+    -fx-underline: true;
+    -fx-underline-color: -fx-warning;
 }
 
 /* When both info and another style apply */
 .sql-editor .info.keyword {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #e3f2fd;
+    -fx-fill: -fx-danger-dark;
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-info, 90%);
 }
 
 .sql-editor .info.function {
-	-fx-fill: #6f42c1;
-	-fx-font-weight: bold;
-	-rtfx-background-color: #e3f2fd;
+    -fx-fill: derive(-fx-primary, -20%);
+    -fx-font-weight: bold;
+    -rtfx-background-color: derive(-fx-info, 90%);
 }
 
 /* === HIGHLIGHTING FOR DOT NOTATION === */
@@ -544,6 +455,53 @@
 /* Dot operator in database.table.column */
 .sql-editor .database.operator,
 .sql-editor .table.operator {
-	-fx-fill: #d73a49;
-	-fx-font-weight: bold;
+    -fx-fill: -fx-danger;
+    -fx-font-weight: bold;
+}
+
+/* === DARK MODE ADJUSTMENTS FOR SQL SYNTAX === */
+.root.dark-mode .sql-editor .text {
+    -fx-fill: -fx-text-color;
+}
+
+.root.dark-mode .sql-editor .keyword {
+    -fx-fill: -fx-info; /* Lighter blue for keywords in dark mode */
+    -fx-font-weight: bold;
+}
+
+.root.dark-mode .sql-editor .function {
+    -fx-fill: derive(-fx-primary, 20%); /* Lighter purple */
+    -fx-font-weight: bold;
+}
+
+.root.dark-mode .sql-editor .table {
+    -fx-fill: -fx-secondary; /* Teal for tables in dark mode */
+    -fx-font-weight: bold;
+}
+
+.root.dark-mode .sql-editor .column {
+    -fx-fill: derive(-fx-primary, 30%); /* Lighter purple */
+}
+
+.root.dark-mode .sql-editor .database {
+    -fx-fill: -fx-info; /* Light blue */
+    -fx-font-style: italic;
+}
+
+.root.dark-mode .sql-editor .string {
+    -fx-fill: -fx-secondary; /* Teal for strings */
+}
+
+.root.dark-mode .sql-editor .number {
+    -fx-fill: -fx-info; /* Light blue */
+}
+
+.root.dark-mode .sql-editor .comment {
+    -fx-fill: -fx-disabled;
+    -fx-font-style: italic;
+}
+
+.root.dark-mode .lineno {
+    -fx-background-color: derive(-fx-background, 5%);
+    -fx-text-fill: -fx-disabled;
 }

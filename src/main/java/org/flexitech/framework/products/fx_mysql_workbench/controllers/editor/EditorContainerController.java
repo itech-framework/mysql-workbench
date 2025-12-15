@@ -108,6 +108,7 @@ public class EditorContainerController implements Routable {
 					// Handle tab close to remove from openedEditors
 					tab.setOnClosed(event -> {
 						openedEditors.remove(currentConnection);
+						loadResult.getController().dispose();
 					});
 
 					tabContainer.getSelectionModel().select(tab);
@@ -135,7 +136,7 @@ public class EditorContainerController implements Routable {
 	private VBox createDialogContent() {
 		VBox dialogContent = new VBox();
 		dialogContent.setSpacing(5);
-		dialogContent.setPrefWidth(350);
+		dialogContent.setPrefWidth(550);
 
 		// Header
 		Label headerLabel = new Label("Open Connection");
@@ -330,9 +331,9 @@ public class EditorContainerController implements Routable {
 			tab.setContent(loadResult.getRoot());
 			tabContainer.getTabs().add(tab);
 
-			// Handle tab close to remove from openedEditors
 			tab.setOnClosed(event -> {
 				openedEditors.remove(connection);
+				loadResult.getController().dispose();
 			});
 
 			tabContainer.getSelectionModel().select(tab);
@@ -342,6 +343,14 @@ public class EditorContainerController implements Routable {
 			e.printStackTrace();
 			AlertUtils.showError("Connection Error", "Failed to open connection: " + e.getMessage());
 		}
+	}
+	
+	@Override
+	public void dispose() {
+		if (newConnectionListener != null) {
+            newConnectionListener = null;
+            EventBus.unsubscribe(CommonConstant.EVT_NEW_CONNECTION, eventTypeSubscriptionId);
+        }
 	}
 	
 	@PreDestroy

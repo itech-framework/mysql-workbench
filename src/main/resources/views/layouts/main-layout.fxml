@@ -143,7 +143,7 @@
                     <children>
                         <Label text="MySQL Workbench FX v1.0" styleClass="footer-label"/>
                         <Separator orientation="VERTICAL"/>
-                        <Label text="© 2024 FlexiTech" styleClass="footer-label"/>
+                        <Label text="© 2025 FlexiTech" styleClass="footer-label"/>
                     </children>
                 </HBox>
             </children>

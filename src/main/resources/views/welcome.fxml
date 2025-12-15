@@ -52,11 +52,14 @@
     </VBox>
     
     <!-- Recent Connections Section -->
-    <VBox fx:id="recentConnectionsSection" spacing="15">
-        <Label text="Recent Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
-        
-        <VBox fx:id="recentConnectionsList" spacing="5" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 15; -fx-border-color: #e0e0e0; -fx-border-radius: 8;"/>
-    </VBox>
+
+    	<VBox fx:id="recentConnectionsSection" spacing="15">
+	        <Label text="Recent Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+            <ScrollPane maxHeight="200" style="-fx-background-color: transparent;">
+		        <VBox fx:id="recentConnectionsList" spacing="5" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 15; -fx-border-color: #e0e0e0; -fx-border-radius: 8;"/>
+		    </ScrollPane>
+	    </VBox>
+    
     
     <!-- Footer -->
     <HBox spacing="10" alignment="CENTER_RIGHT">
