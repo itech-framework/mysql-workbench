@@ -1,70 +1,90 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import java.lang.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.text.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/11.0.1"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.editor.EditorController"
-            stylesheets="@/static/css/main.css"
-            styleClass="editor-main-container">
-
-    <!-- Left: Database Navigator -->
-    <left>
-        <VBox styleClass="database-navigator" minWidth="200" maxWidth="250">
-            <HBox styleClass="navigator-header">
-                <Label text="Database Navigator" styleClass="navigator-title"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="refreshNavigatorBtn" onAction="#refreshNavigator" styleClass="navigator-refresh-btn" 
-                        >
-                    <graphic>
-                        <Label text="⟳" styleClass="small-icon"/>
-                    </graphic>
-                </Button>
-            </HBox>
-            
-            <!-- Database Connections Tree -->
-            <TreeView fx:id="connectionsTreeView" styleClass="connections-tree">
-                <!-- Will be populated dynamically -->
-            </TreeView>
-            
-            <!-- Connection Details -->
-            <VBox styleClass="connection-details" fx:id="connectionDetailsPanel" visible="false">
-                <Label text="Connection Details" styleClass="details-title"/>
-                <Label fx:id="connectionNameLabel" styleClass="detail-label"/>
-                <Label fx:id="connectionHostLabel" styleClass="detail-label"/>
-                <Label fx:id="connectionDatabaseLabel" styleClass="detail-label"/>
-                <Label fx:id="connectionStatusDetailLabel" styleClass="detail-label"/>
-            </VBox>
-        </VBox>
-    </left>
+<BorderPane styleClass="editor-main-container" stylesheets="@/static/css/main.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.editor.EditorController">
 
     <!-- Center: Query Editor and Results -->
     <center>
-        <TabPane fx:id="queryTabPane" styleClass="editor-tab-pane" tabClosingPolicy="ALL_TABS">
-            <!-- Initial tab will be created dynamically -->
-        </TabPane>
-    </center>
-
-    <!-- Right: Properties Panel -->
-    <right>
-        <VBox styleClass="properties-panel" minWidth="200" maxWidth="250">
-            <Label text="Properties" styleClass="properties-title"/>
-            <TabPane styleClass="properties-tab-pane">
-                <Tab text="Table Info">
-                    <VBox styleClass="table-info-panel">
-                        <Label text="No table selected" fx:id="tableInfoLabel" styleClass="table-info-label"/>
-                        <!-- Table details will be populated here -->
+      <SplitPane dividerPositions="0.2">
+         <items>
+              <VBox maxWidth="400.0" minWidth="200" styleClass="database-navigator">
+                 <children>
+                     <HBox styleClass="navigator-header">
+                        <children>
+                            <Label styleClass="navigator-title" text="Database Navigator" />
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button fx:id="refreshNavigatorBtn" onAction="#refreshNavigator" styleClass="navigator-refresh-btn">
+                                <graphic>
+                                    <Label styleClass="small-icon" text="⟳" />
+                                </graphic>
+                            </Button>
+                        </children>
+                     </HBox>
+                     
+                     <!-- Database Connections Tree -->
+                     <TreeView fx:id="connectionsTreeView" styleClass="connections-tree">
+                <!-- Will be populated dynamically -->
+            </TreeView>
+                     
+                     <!-- Connection Details -->
+                     <VBox fx:id="connectionDetailsPanel" styleClass="connection-details" visible="false">
+                        <children>
+                            <Label styleClass="details-title" text="Connection Details" />
+                            <Label fx:id="connectionNameLabel" styleClass="detail-label" />
+                            <Label fx:id="connectionHostLabel" styleClass="detail-label" />
+                            <Label fx:id="connectionDatabaseLabel" styleClass="detail-label" />
+                            <Label fx:id="connectionStatusDetailLabel" styleClass="detail-label" />
+                        </children>
+                     </VBox>
+                 </children>
+              </VBox>
+            <SplitPane dividerPositions="0.8">
+               <items>
+                    <TabPane fx:id="queryTabPane" styleClass="editor-tab-pane" tabClosingPolicy="ALL_TABS">
+			            <!-- Initial tab will be created dynamically -->
+			        </TabPane>
+                    <VBox maxWidth="400.0" minWidth="200" styleClass="properties-panel">
+                       <children>
+                           <Label styleClass="properties-title" text="Properties" />
+                           <TabPane styleClass="properties-tab-pane" VBox.vgrow="ALWAYS">
+                              <tabs>
+                                  <Tab text="Table Info">
+                                     <content>
+                                     <VBox>
+                                        <children>
+                                        <ScrollPane style="-fx-background-color: transparent; -fx-padding: 5;" VBox.vgrow="ALWAYS">
+                                           <content>
+                                      <VBox fx:id="tableInfoContainer" styleClass="table-info-panel">
+                                         <children>
+                                                      <Label fx:id="tableInfoLabel" styleClass="table-info-label" text="No table selected" />
+                                         </children>
+                                                   <!-- Table details will be populated here -->
+                                               </VBox>
+                                           </content>     
+                                        </ScrollPane>
+                                        </children>
+                                         </VBox>
+                                     </content>
+                                  </Tab>
+                                  <Tab text="Query History">
+                                     <content>
+                                         <ListView fx:id="queryHistoryList" styleClass="query-history-list" />
+                                     </content>
+                                  </Tab>
+                              </tabs>
+                           </TabPane>
+                       </children>
                     </VBox>
-                </Tab>
-                <Tab text="Query History">
-                    <ListView fx:id="queryHistoryList" styleClass="query-history-list"/>
-                </Tab>
-            </TabPane>
-        </VBox>
-    </right>
+               </items>
+            </SplitPane>
+         </items>
+      </SplitPane>
+    </center>
 
     <!-- Bottom: Status Bar -->
     <!--<bottom>

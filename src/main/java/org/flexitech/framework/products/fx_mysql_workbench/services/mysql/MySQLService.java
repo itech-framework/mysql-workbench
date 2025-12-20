@@ -39,7 +39,7 @@ public interface MySQLService {
     List<DatabaseObject> getFunctions();
     
     // Table Operations
-    TableInfo getTableInfo(String tableName);
+    TableInfo getTableInfo(String databaseName, String tableName);
     List<Map<String, Object>> getTableData(String tableName, int limit);
     List<Map<String, Object>> getTableData(String tableName, String whereClause, int limit);
     

@@ -1,5 +1,7 @@
 /* Add to your existing connection-editor.css file */
-
+.connection-editor-wrapper{
+	-fx-max-height: 500;
+}
 .connection-editor {
     -fx-padding: 20;
     -fx-background-color: -fx-background;

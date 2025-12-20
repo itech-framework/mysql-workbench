@@ -21,7 +21,8 @@
     -fx-padding: 2;
     -fx-spacing: 2;
     -fx-min-width: 180;
-    -fx-max-width: 220;
+    -fx-max-width: 400;
+    -fx-pref-width: 220;
 }
 
 .navigator-header {
@@ -356,7 +357,8 @@
     -fx-padding: 2;
     -fx-spacing: 2;
     -fx-min-width: 180;
-    -fx-max-width: 220;
+    -fx-max-width: 400;
+    -fx-pref-width: 220;
 }
 
 .properties-title {

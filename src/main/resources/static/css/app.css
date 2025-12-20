@@ -422,3 +422,37 @@
 .fx-info-color{
 	-fx-stroke: -fx-info;
 }
+.button.quick-connection-btn {
+    -fx-background-color: linear-gradient(to bottom right, #ffffff 0%, #f8fafc 100%);
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: #e2e8f0;
+    -fx-border-width: 1.5;
+    -fx-padding: 16 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 10, 0.15, 0, 2);
+    -fx-cursor: hand;
+    -fx-text-fill: #1e293b;
+    -fx-alignment: center-left;
+    -fx-content-display: graphic-only;
+}
+
+.quick-connection-btn:hover {
+    -fx-background-color: linear-gradient(to bottom right, #ffffff 0%, #f1f5f9 100%);
+    -fx-border-color: #cbd5e1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 14, 0.3, 0, 4);
+    -fx-translate-y: -1;
+}
+
+.quick-connection-btn:pressed {
+    -fx-background-color: linear-gradient(to bottom right, #f8fafc 0%, #e2e8f0 100%);
+    -fx-border-color: #94a3b8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.04), 8, 0.2, 0, 1);
+    -fx-translate-y: 0;
+}
+
+.quick-connection-btn:disabled {
+    -fx-background-color: #f1f5f9;
+    -fx-border-color: #e2e8f0;
+    -fx-opacity: 0.6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.02), 4, 0.1, 0, 1);
+}

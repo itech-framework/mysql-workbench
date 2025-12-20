@@ -33,10 +33,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.Separator;
 import javafx.scene.control.Tooltip;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -58,7 +57,7 @@ public class WelcomeController implements Routable {
 	private MySQLService mySQLService;
 
 	@FXML
-	private HBox quickConnectionsList;
+	private FlowPane quickConnectionsList;
 
 	@FXML
 	private VBox quickConnectionsSection;
@@ -66,11 +65,11 @@ public class WelcomeController implements Routable {
 	@FXML
 	private ScrollPane quickConnectionsScroll;
 
-	@FXML
-	private VBox recentConnectionsSection;
-
-	@FXML
-	private VBox recentConnectionsList;
+	/*
+	 * @FXML private VBox recentConnectionsSection;
+	 * 
+	 * @FXML private VBox recentConnectionsList;
+	 */
 
 	/*
 	 * @FXML private Button btnNewConnection;
@@ -95,7 +94,6 @@ public class WelcomeController implements Routable {
 	private Label lblWelcomeSubtitle;
 
 	private List<ConnectionConfig> savedConnections = new ArrayList<>();
-	private List<ConnectionConfig> recentConnections = new ArrayList<>();
 
 	@OnInit
 	public void onInit() {
@@ -106,9 +104,6 @@ public class WelcomeController implements Routable {
 
 		// Load saved connections
 		loadSavedConnections();
-
-		// Load recent connections
-		loadRecentConnections();
 
 		// Set up tooltips
 		setupTooltips();
@@ -150,7 +145,6 @@ public class WelcomeController implements Routable {
 
 		// Create quick connection buttons for each saved connection
 		for (ConnectionConfig connection : savedConnections) {
-			System.out.println(connection.getId());
 			Button connectionBtn = createConnectionButton(connection);
 			quickConnectionsList.getChildren().add(connectionBtn);
 
@@ -160,37 +154,6 @@ public class WelcomeController implements Routable {
 
 		// Update UI
 		updateConnectionCount();
-	}
-
-	private void loadRecentConnections() {
-		// Clear current list
-		recentConnectionsList.getChildren().clear();
-
-		// For now, we'll use saved connections as recent
-		// In a real app, you might track recently used connections separately
-		recentConnections = new ArrayList<>(savedConnections);
-
-		if (recentConnections.isEmpty()) {
-			Label noRecentLabel = new Label("No recent connections");
-			noRecentLabel.getStyleClass().add("no-recent-label");
-			recentConnectionsList.getChildren().add(noRecentLabel);
-			return;
-		}
-
-		// Show only last 5 recent connections
-		int count = Math.min(recentConnections.size(), 5);
-		for (int i = 0; i < count; i++) {
-			ConnectionConfig connection = recentConnections.get(i);
-			HBox connectionItem = createRecentConnectionItem(connection);
-			recentConnectionsList.getChildren().add(connectionItem);
-
-			// Add separator except for last item
-			if (i < count - 1) {
-				Separator separator = new Separator();
-				separator.getStyleClass().add("recent-connection-separator");
-				recentConnectionsList.getChildren().add(separator);
-			}
-		}
 	}
 
 	private Button createConnectionButton(ConnectionConfig connection) {
@@ -260,39 +223,6 @@ public class WelcomeController implements Routable {
 		button.setTooltip(tooltip);
 
 		return button;
-	}
-
-	private HBox createRecentConnectionItem(ConnectionConfig connection) {
-		HBox item = new HBox(10);
-		item.getStyleClass().add("recent-connection-item");
-		item.setAlignment(Pos.CENTER_LEFT);
-		item.setPadding(new Insets(5));
-
-		// Database icon
-		Label iconLabel = new Label("📊");
-		iconLabel.getStyleClass().add("recent-connection-icon");
-
-		// Connection info
-		VBox infoBox = new VBox(2);
-
-		Label nameLabel = new Label(connection.getName());
-		nameLabel.getStyleClass().add("recent-connection-name");
-
-		Label detailsLabel = new Label(
-				String.format("%s:%d • %s", connection.getHost(), connection.getPort(), connection.getDatabase()));
-		detailsLabel.getStyleClass().add("recent-connection-details");
-
-		infoBox.getChildren().addAll(nameLabel, detailsLabel);
-
-		// Connect button
-		Button connectBtn = new Button("Connect");
-		connectBtn.getStyleClass().add("small-connect-button");
-		connectBtn.setOnAction(e -> connectToDatabase(connection));
-
-		item.getChildren().addAll(iconLabel, infoBox, connectBtn);
-		HBox.setHgrow(infoBox, Priority.ALWAYS);
-
-		return item;
 	}
 
 	private void showNoConnectionsMessage() {
@@ -386,9 +316,6 @@ public class WelcomeController implements Routable {
 	@FXML
 	public void refreshConnectionsClick(ActionEvent e) {
 		loadSavedConnections();
-		loadRecentConnections();
-
-		// Show success message
 		AlertUtils.showInfo("Connections Refreshed", "Connection list has been updated.");
 	}
 
@@ -529,8 +456,6 @@ public class WelcomeController implements Routable {
 
 		// Refresh lists
 		loadSavedConnections();
-		loadRecentConnections();
-
 		AlertUtils.showSuccess("Connection Duplicated", "Connection '" + duplicate.getName() + "' has been created.");
 
 	}
@@ -548,16 +473,7 @@ public class WelcomeController implements Routable {
 				((Button) node).setDisable(disabled);
 			}
 		}
-
-		for (javafx.scene.Node node : recentConnectionsList.getChildren()) {
-			if (node instanceof HBox) {
-				for (javafx.scene.Node child : ((HBox) node).getChildren()) {
-					if (child instanceof Button) {
-						((Button) child).setDisable(disabled);
-					}
-				}
-			}
-		}
+		
 	}
 
 	@Override

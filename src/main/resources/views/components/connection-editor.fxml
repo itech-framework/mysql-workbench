@@ -5,7 +5,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.TitledPane?>
 
-<ScrollPane fx:id="root" fitToWidth="true" styleClass="main-scroll-pane"
+<ScrollPane fx:id="root" fitToWidth="true" styleClass="main-scroll-pane, connection-editor-wrapper"
       xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml/1"
       stylesheets="@/static/css/connection-editor.css">
     <VBox fx:id="mainWrapper" spacing="15" styleClass="connection-editor">

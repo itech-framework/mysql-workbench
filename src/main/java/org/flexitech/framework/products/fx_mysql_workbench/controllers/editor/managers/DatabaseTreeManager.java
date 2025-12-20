@@ -5,17 +5,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.flexitech.framework.products.fx_mysql_workbench.common.enums.DatabaseViewType;
 import org.flexitech.framework.products.fx_mysql_workbench.models.DatabaseObject;
 import org.flexitech.framework.products.fx_mysql_workbench.models.DatabaseView;
+import org.flexitech.framework.products.fx_mysql_workbench.models.TableInfo;
 import org.flexitech.framework.products.fx_mysql_workbench.services.mysql.MySQLService;
 import org.flexitech.framework.products.fx_mysql_workbench.utils.ImageUtils;
 import org.flexitech.framework.products.fx_mysql_workbench.utils.database.DatabaseContextMenuFactory;
 
+import io.github.itech_framework.core.utils.validator.CommonValidator;
 import io.github.itech_framework.java_fx.utils.concurrent.BackgroundTaskService;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.StringProperty;
 import javafx.scene.Cursor;
 import javafx.scene.control.TreeCell;
@@ -31,18 +35,20 @@ public class DatabaseTreeManager {
     private final StringProperty usedDatabaseName;
     private final StringProperty currentDatabaseName;
     private final Map<String, DatabaseObject> databaseObjects;
+    private final ObjectProperty<TableInfo> tableInfoObs;
     
     private DatabaseContextMenuFactory contextMenuFactory;
     
     public DatabaseTreeManager(TreeView<DatabaseView> connectionsTreeView,
                               MySQLService mySQLService,
                               StringProperty usedDatabaseName,
-                              StringProperty currentDatabaseName) {
+                              StringProperty currentDatabaseName, ObjectProperty<TableInfo> tableInfoObs) {
         this.connectionsTreeView = connectionsTreeView;
         this.mySQLService = mySQLService;
         this.usedDatabaseName = usedDatabaseName;
         this.currentDatabaseName = currentDatabaseName;
         this.databaseObjects = new HashMap<>();
+        this.tableInfoObs = tableInfoObs;
     }
     
     public void setContextMenuFactory(DatabaseContextMenuFactory contextMenuFactory) {
@@ -132,12 +138,27 @@ public class DatabaseTreeManager {
                 currentDatabaseName.set(value.getName());
             } else if (DatabaseViewType.TABLE.equals(value.getType())) {
                 setCurrentDatabaseFromTableNode(newVal);
+                loadTableInfo(value.getName());
             }
             connectionsTreeView.refresh();
         });
     }
     
-    private void setCurrentDatabaseFromTableNode(TreeItem<DatabaseView> tableNode) {
+    private void loadTableInfo(String name) {
+    	logger.info("Loading table info:: {},{}", currentDatabaseName.get(), name);
+		BackgroundTaskService.getInstance().executeTask(
+				()->mySQLService.getTableInfo(currentDatabaseName.get(), (name)), 
+				(tableInfo)->{
+					Platform.runLater(()->{
+						tableInfoObs.set(tableInfo);
+					});
+				}, 
+				(e)->{
+					logger.error("Error on getting table info:: {}", ExceptionUtils.getStackTrace(e));
+				});
+	}
+    
+	private void setCurrentDatabaseFromTableNode(TreeItem<DatabaseView> tableNode) {
         if (tableNode.getParent() != null && 
             tableNode.getParent().getParent() != null &&
             tableNode.getParent().getParent().getValue() != null &&

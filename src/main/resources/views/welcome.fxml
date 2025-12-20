@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
@@ -6,64 +9,61 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.image.Image?>
 
-<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" 
-      fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.WelcomeController"
-      spacing="20" style="-fx-background-color: #f5f7fa; -fx-padding: 30;">
-    
-    <!-- Header Section -->
-    <VBox spacing="10">
-        <Label fx:id="lblWelcomeTitle" text="MySQL Workbench" 
-               style="-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"/>
-        <Label fx:id="lblWelcomeSubtitle" text="Manage your MySQL databases with ease" 
-               style="-fx-font-size: 14px; -fx-text-fill: #7f8c8d;"/>
-    </VBox>
-    
-    <!-- Connection Options Section -->
-    <!--<VBox spacing="15">
-        <Label text="Quick Actions" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
-        
-        <HBox spacing="15">
-            <Button fx:id="btnNewConnection" text="New Connection" prefWidth="180" prefHeight="60"/>
-            <Button fx:id="btnManageConnections" text="Manage Connections" prefWidth="180" prefHeight="60"/>
-            <Button fx:id="btnConnectPublic" text="Public Database" prefWidth="180" prefHeight="60"/>
-            <Button fx:id="btnConnectCustom" text="Custom Connection" prefWidth="180" prefHeight="60"/>
-        </HBox>
-    </VBox>-->
-    
-    <!-- Saved Connections Section -->
-    <VBox spacing="15">
-        <HBox spacing="10" alignment="CENTER_LEFT">
-            <Label text="Saved Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
-            <Button onAction="#newConnectionClick" styleClass="toolbar-button">
-                <graphic>
-                    <ImageView fitWidth="14" fitHeight="14">
-                        <Image url="@/static/icons/new-icon.png"/>
-                    </ImageView>
-                </graphic>
-            </Button>
-            <Region HBox.hgrow="ALWAYS"/>
-            <ProgressIndicator fx:id="loadingIndicator" prefWidth="20" prefHeight="20" visible="false"/>
-            <Label fx:id="lblStatus" style="-fx-font-size: 12px; -fx-text-fill: #7f8c8d;"/>
-        </HBox>
-        
-        <ScrollPane fx:id="quickConnectionsScroll" prefHeight="150" style="-fx-background-color: transparent;">
-            <HBox fx:id="quickConnectionsList" spacing="0" alignment="CENTER_LEFT"/>
-        </ScrollPane>
-    </VBox>
-    
-    <!-- Recent Connections Section -->
-
-    	<VBox fx:id="recentConnectionsSection" spacing="15">
-	        <Label text="Recent Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
-            <ScrollPane maxHeight="200" style="-fx-background-color: transparent;">
-		        <VBox fx:id="recentConnectionsList" spacing="5" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 15; -fx-border-color: #e0e0e0; -fx-border-radius: 8;"/>
-		    </ScrollPane>
-	    </VBox>
-    
-    
-    <!-- Footer -->
-    <HBox spacing="10" alignment="CENTER_RIGHT">
-        <Button text="Refresh" onAction="#refreshConnectionsClick" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50;"/>
-    </HBox>
+<VBox spacing="20" style="-fx-background-color: #f5f7fa; -fx-padding: 30;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.flexitech.framework.products.fx_mysql_workbench.controllers.WelcomeController">
+   <children>
+       
+       <!-- Header Section -->
+       <VBox spacing="10">
+          <children>
+              <Label fx:id="lblWelcomeTitle" style="-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="MySQL Workbench" />
+              <Label fx:id="lblWelcomeSubtitle" style="-fx-font-size: 14px; -fx-text-fill: #7f8c8d;" text="Manage your MySQL databases with ease" />
+          </children>
+       </VBox>
+       
+       <!-- Saved Connections Section -->
+       <VBox spacing="15" VBox.vgrow="ALWAYS">
+          <children>
+          <HBox alignment="CENTER_LEFT" spacing="10">
+             <children>
+                 <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;" text="Saved Connections" />
+                 <Button onAction="#newConnectionClick" styleClass="toolbar-button">
+                     <graphic>
+                         <ImageView fitHeight="14" fitWidth="14">
+                            <image>
+                                <Image url="@/static/icons/new-icon.png" />
+                            </image>
+                         </ImageView>
+                     </graphic>
+                 </Button>
+                 <Region HBox.hgrow="ALWAYS" />
+                 <ProgressIndicator fx:id="loadingIndicator" prefHeight="20" prefWidth="20" visible="false" />
+                 <Label fx:id="lblStatus" style="-fx-font-size: 12px; -fx-text-fill: #7f8c8d;" />
+             </children>
+          </HBox>
+          
+          <ScrollPane fx:id="quickConnectionsScroll" style="-fx-background-color: transparent; -fx-padding: 5;" VBox.vgrow="ALWAYS">
+             <content>
+                 <FlowPane fx:id="quickConnectionsList" alignment="TOP_LEFT" hgap="10" style="-fx-background-color: transparent;" vgap="10" />
+             </content>
+          </ScrollPane>
+          </children>
+   </VBox>
+       
+       <!-- Recent Connections Section -->
+   
+       	<!--<VBox fx:id="recentConnectionsSection" spacing="15">
+   	        <Label text="Recent Connections" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;"/>
+               <ScrollPane maxHeight="200" style="-fx-background-color: transparent;">
+   		        <VBox fx:id="recentConnectionsList" spacing="5" style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 15; -fx-border-color: #e0e0e0; -fx-border-radius: 8;"/>
+   		    </ScrollPane>
+   	    </VBox>-->
+       
+       
+       <HBox alignment="CENTER_RIGHT" spacing="10">
+          <children>
+              <Button onAction="#refreshConnectionsClick" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50;" text="Refresh" />
+          </children>
+       </HBox>
+   </children>
     
 </VBox>

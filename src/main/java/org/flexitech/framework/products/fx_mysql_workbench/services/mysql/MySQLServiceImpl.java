@@ -55,13 +55,12 @@ public class MySQLServiceImpl implements MySQLService {
 
 	private ConnectionConfig currentConfig;
 	private DataSource dataSource;
-	private Connection dedicatedConnection; // For transactions
+	private Connection dedicatedConnection;
 	private final ExecutorService executorService;
 	private final Map<String, Connection> connectionMap;
 	private final AtomicInteger activeConnections;
 	private int maxConnections = DEFAULT_POOL_SIZE;
 
-	// SSH Tunnel Manager
 	private SSHTunnelManager sshTunnelManager;
 	private final SSHTunnelFactory sshTunnelFactory;
 
@@ -82,14 +81,11 @@ public class MySQLServiceImpl implements MySQLService {
 
 			this.currentConfig = config;
 
-			// Establish SSH tunnel if needed
 			if (config.isUseSSHTunnel() && config.getSshConfig() != null) {
 				logger.info("Setting up SSH tunnel for MySQL connection");
 
-				// Get SSH tunnel manager from factory
 				sshTunnelManager = sshTunnelFactory.getTunnelManager(config.getSshConfig());
 
-				// Ensure SSH tunnel is connected
 				if (!sshTunnelManager.isConnected()) {
 					if (!sshTunnelManager.connect()) {
 						logger.error("Failed to establish SSH tunnel");
@@ -97,28 +93,24 @@ public class MySQLServiceImpl implements MySQLService {
 					}
 				}
 
-				// Update SSH config with the actual local port (in case it was auto-assigned)
 				SSHConfig sshConfig = config.getSshConfig();
 				sshConfig.setLocalPort(sshTunnelManager.getLocalPort());
 
 				logger.info("SSH tunnel established on local port: {}", sshTunnelManager.getLocalPort());
 			}
 
-			// Setup connection pool
 			HikariConfig hikariConfig = new HikariConfig();
 			hikariConfig.setJdbcUrl(config.getConnectionString());
 			hikariConfig.setUsername(config.getUsername());
 			hikariConfig.setPassword(config.getPassword());
 			hikariConfig.setDriverClassName("com.mysql.cj.jdbc.Driver");
 
-			// Connection pool settings
 			hikariConfig.setMaximumPoolSize(maxConnections);
 			hikariConfig.setMinimumIdle(2);
 			hikariConfig.setConnectionTimeout(TimeUnit.SECONDS.toMillis(config.getTimeout()));
 			hikariConfig.setIdleTimeout(TimeUnit.MINUTES.toMillis(10));
 			hikariConfig.setMaxLifetime(TimeUnit.MINUTES.toMillis(30));
 
-			// MySQL specific settings
 			hikariConfig.addDataSourceProperty("cachePrepStmts", "true");
 			hikariConfig.addDataSourceProperty("prepStmtCacheSize", "250");
 			hikariConfig.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
@@ -138,7 +130,6 @@ public class MySQLServiceImpl implements MySQLService {
 				hikariConfig.addDataSourceProperty("useSSL", "false");
 			}
 
-			// Additional settings for better reliability
 			hikariConfig.addDataSourceProperty("allowPublicKeyRetrieval", "true");
 			hikariConfig.addDataSourceProperty("serverTimezone", "UTC");
 			hikariConfig.addDataSourceProperty("characterEncoding", "UTF-8");
@@ -146,7 +137,6 @@ public class MySQLServiceImpl implements MySQLService {
 
 			this.dataSource = new HikariDataSource(hikariConfig);
 
-			// Test connection
 			try (Connection testConn = dataSource.getConnection()) {
 				boolean isValid = testConn.isValid(5);
 				if (isValid) {
@@ -161,7 +151,6 @@ public class MySQLServiceImpl implements MySQLService {
 		} catch (Exception e) {
 			logger.error("Failed to connect to MySQL", e);
 
-			// Clean up SSH tunnel if connection failed
 			if (config.isUseSSHTunnel() && sshTunnelManager != null) {
 				sshTunnelManager.disconnect();
 				sshTunnelFactory.releaseTunnelManager(config.getSshConfig());
@@ -234,7 +223,6 @@ public class MySQLServiceImpl implements MySQLService {
 			result.setMessage(e.getMessage());
 			result.setError(e);
 
-			// Check if SSH tunnel might be the issue
 			if (currentConfig != null && currentConfig.isUseSSHTunnel()
 					&& (sshTunnelManager == null || !sshTunnelManager.isConnected())) {
 				result.setMessage("SSH tunnel connection lost: " + e.getMessage());
@@ -261,7 +249,6 @@ public class MySQLServiceImpl implements MySQLService {
 
 			activeConnections.incrementAndGet();
 
-			// Set parameters
 			for (int i = 0; i < parameters.size(); i++) {
 				pstmt.setObject(i + 1, parameters.get(i));
 			}
@@ -430,15 +417,16 @@ public class MySQLServiceImpl implements MySQLService {
 	}
 
 	@Override
-	public TableInfo getTableInfo(String tableName) {
+	public TableInfo getTableInfo(String databaseName, String tableName) {
 		TableInfo tableInfo = new TableInfo();
 		tableInfo.setTableName(tableName);
 
 		// Get columns
 		String columnsQuery = String.format(
 				"SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY, COLUMN_DEFAULT, EXTRA, " + "COLUMN_COMMENT "
-						+ "FROM information_schema.COLUMNS " + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '%s' "
+						+ "FROM information_schema.COLUMNS " + "WHERE TABLE_SCHEMA = '%s' AND TABLE_NAME = '%s' "
 						+ "ORDER BY ORDINAL_POSITION",
+						databaseName,
 				tableName);
 
 		QueryResult columnsResult = executeQuery(columnsQuery);
@@ -446,14 +434,12 @@ public class MySQLServiceImpl implements MySQLService {
 			tableInfo.setColumns(columnsResult.getData());
 		}
 
-		// Get indexes
 		String indexesQuery = String.format("SHOW INDEX FROM `%s`", tableName);
 		QueryResult indexesResult = executeQuery(indexesQuery);
 		if (indexesResult.isSuccess()) {
 			tableInfo.setIndexes(indexesResult.getData());
 		}
 
-		// Get create statement
 		String createQuery = String.format("SHOW CREATE TABLE `%s`", tableName);
 		QueryResult createResult = executeQuery(createQuery);
 		if (createResult.isSuccess() && createResult.hasData()) {
@@ -465,7 +451,6 @@ public class MySQLServiceImpl implements MySQLService {
 			}
 		}
 
-		// Get table size and row count
 		String statsQuery = String.format("SELECT TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH, DATA_FREE "
 				+ "FROM information_schema.TABLES " + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '%s'",
 				tableName);
